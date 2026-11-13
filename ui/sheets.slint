@@ -1,0 +1,429 @@
+import { Theme, Icons } from "theme.slint";
+import { Store, Nav, OutreachRow } from "store.slint";
+import { Icon, Card, Tap, PillButton, IconButton, Chip, Label, Field } from "widgets.slint";
+
+// Bottom sheet. Sits above the on-screen keyboard when one is showing.
+component Sheet inherits Rectangle {
+    in property <bool> open;
+    in property <length> bottom-inset;
+    in property <length> keyboard;
+    in property <string> title;
+    callback dismiss();
+    visible: scrim.opacity > 0;
+    scrim := Rectangle {
+        background: #000000;
+        opacity: root.open ? 0.62 : 0;
+        animate opacity { duration: 260ms; }
+    }
+
+    TouchArea {
+        enabled: root.open;
+        clicked => {
+            root.dismiss();
+        }
+    }
+
+    panel := Rectangle {
+        x: 0;
+        width: root.width;
+        height: lay.preferred-height + 30px;
+        y: root.open ? root.height - self.height + 30px - root.keyboard : root.height + 10px;
+        border-top-left-radius: 32px;
+        border-top-right-radius: 32px;
+        background: Theme.surface;
+        border-width: 1px;
+        border-color: Theme.line-strong;
+        animate y {
+            duration: 440ms;
+            easing: cubic-bezier(0.2, 0.9, 0.25, 1.04);
+        }
+        TouchArea { }
+
+        lay := VerticalLayout {
+            y: 0;
+            height: self.preferred-height;
+            padding-left: 22px;
+            padding-right: 22px;
+            padding-top: 12px;
+            padding-bottom: 22px + (root.keyboard > 0 ? 0px : root.bottom-inset);
+            spacing: 16px;
+            HorizontalLayout {
+                alignment: center;
+                Rectangle {
+                    width: 40px;
+                    height: 4px;
+                    border-radius: 2px;
+                    background: Theme.surface-3;
+                }
+            }
+
+            if root.title != "": Text {
+                text: root.title;
+                font-family: Theme.display;
+                font-size: 22px;
+                font-weight: 700;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+            @children
+        }
+    }
+}
+
+component TimeChip inherits Rectangle {
+    in property <string> text;
+    callback tapped();
+    height: 54px;
+    border-radius: 18px;
+    background: Theme.surface-2;
+    border-width: 1px;
+    border-color: Theme.line;
+    transform-scale: ta.pressed ? 0.93 : 1;
+    animate transform-scale {
+        duration: 180ms;
+        easing: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    ta := TouchArea {
+        clicked => {
+            root.tapped();
+        }
+    }
+
+    Text {
+        text: root.text;
+        font-family: Theme.display;
+        font-size: 17px;
+        font-weight: 700;
+        color: Theme.text;
+    }
+}
+
+export component Sheets inherits Rectangle {
+    in property <length> bottom-inset;
+    in property <length> keyboard;
+    property <OutreachRow> editing: Nav.edit-outreach-index >= 0 && Nav.edit-outreach-index < Store.outreach.length ? Store.outreach[Nav.edit-outreach-index] : { id: -1 };
+    property <int> channel: 0;
+
+    // ---- log time ----
+    Sheet {
+        open: Nav.sheet == 1;
+        bottom-inset: root.bottom-inset;
+        title: "Log time";
+        dismiss => {
+            Nav.sheet = 0;
+        }
+        Text {
+            text: "Today so far: " + Store.today.hours-today + " h";
+            font-size: 14px;
+            color: Theme.text-2;
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            TimeChip {
+                text: "15 m";
+                tapped => {
+                    Store.log-minutes(15);
+                }
+            }
+
+            TimeChip {
+                text: "30 m";
+                tapped => {
+                    Store.log-minutes(30);
+                }
+            }
+
+            TimeChip {
+                text: "45 m";
+                tapped => {
+                    Store.log-minutes(45);
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            TimeChip {
+                text: "1 h";
+                tapped => {
+                    Store.log-minutes(60);
+                }
+            }
+
+            TimeChip {
+                text: "2 h";
+                tapped => {
+                    Store.log-minutes(120);
+                }
+            }
+
+            TimeChip {
+                text: "3 h";
+                tapped => {
+                    Store.log-minutes(180);
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            PillButton {
+                primary: false;
+                text: "Undo last";
+                icon: Icons.undo;
+                enabled: Store.today.hours-today > 0;
+                tapped => {
+                    Store.undo-log();
+                }
+            }
+
+            PillButton {
+                horizontal-stretch: 1;
+                text: "Done";
+                tapped => {
+                    Nav.sheet = 0;
+                }
+            }
+        }
+    }
+
+    // ---- add outreach ----
+    Sheet {
+        open: Nav.sheet == 2;
+        bottom-inset: root.bottom-inset;
+        keyboard: root.keyboard;
+        title: "Log a message";
+        dismiss => {
+            who.release();
+            what.release();
+            Nav.sheet = 0;
+        }
+        who := Field {
+            placeholder: "Who did you message?";
+            accepted => {
+                self.release();
+            }
+        }
+
+        Flickable {
+            height: 34px;
+            content-width: chips.preferred-width;
+            chips := HorizontalLayout {
+                spacing: 8px;
+                for c[i] in Store.channels: Chip {
+                    height: 34px;
+                    border-radius: 17px;
+                    text: c;
+                    tone: root.channel == i ? Theme.m3 : Theme.text-2;
+                    selected: root.channel == i;
+                    tappable: true;
+                    tapped => {
+                        root.channel = i;
+                    }
+                }
+            }
+        }
+
+        what := Field {
+            placeholder: "Note (optional): offer, link, follow-up date";
+            accepted => {
+                self.release();
+            }
+        }
+
+        PillButton {
+            text: "Add to the count";
+            icon: Icons.send;
+            tone: Theme.m3;
+            enabled: who.text != "";
+            tapped => {
+                Store.add-outreach(who.text, Store.channels[root.channel], what.text);
+                who.text = "";
+                what.text = "";
+                who.release();
+                what.release();
+                Nav.sheet = 0;
+            }
+        }
+    }
+
+    // ---- edit outreach ----
+    Sheet {
+        open: Nav.sheet == 3;
+        bottom-inset: root.bottom-inset;
+        title: root.editing.name;
+        dismiss => {
+            Nav.sheet = 0;
+        }
+        Text {
+            text: root.editing.channel + " · " + root.editing.date + (root.editing.note != "" ? "\n" + root.editing.note : "");
+            font-size: 14px;
+            color: Theme.text-2;
+            wrap: word-wrap;
+        }
+
+        Label {
+            text: "WHERE IS IT NOW?";
+        }
+
+        VerticalLayout {
+            spacing: 8px;
+            for s[i] in Store.statuses: Rectangle {
+                height: 50px;
+                border-radius: 16px;
+                background: root.editing.status == i ? Theme.status-color(i).with-alpha(0.16) : Theme.surface-2;
+                border-width: 1px;
+                border-color: root.editing.status == i ? Theme.status-color(i).with-alpha(0.5) : Theme.line;
+                animate background, border-color { duration: 180ms; }
+                Tap {
+                    radius: 16px;
+                    clicked => {
+                        Store.set-outreach-status(root.editing.id, i);
+                    }
+                }
+
+                HorizontalLayout {
+                    padding-left: 16px;
+                    padding-right: 16px;
+                    spacing: 12px;
+                    VerticalLayout {
+                        alignment: center;
+                        Rectangle {
+                            width: 10px;
+                            height: 10px;
+                            border-radius: 5px;
+                            background: Theme.status-color(i);
+                        }
+                    }
+
+                    Text {
+                        text: s;
+                        vertical-alignment: center;
+                        font-size: 15px;
+                        font-weight: 600;
+                        color: Theme.text;
+                    }
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            PillButton {
+                primary: false;
+                text: "Delete";
+                icon: Icons.trash;
+                tapped => {
+                    Store.delete-outreach(root.editing.id);
+                    Nav.sheet = 0;
+                }
+            }
+
+            PillButton {
+                horizontal-stretch: 1;
+                text: "Done";
+                tapped => {
+                    Nav.sheet = 0;
+                }
+            }
+        }
+    }
+
+    // ---- single text input ----
+    Sheet {
+        open: Nav.sheet == 4;
+        bottom-inset: root.bottom-inset;
+        keyboard: root.keyboard;
+        title: Nav.input-title;
+        dismiss => {
+            entry.release();
+            Nav.sheet = 0;
+        }
+        entry := Field {
+            placeholder: Nav.input-hint;
+            multiline: Nav.input-kind == 1;
+            accepted => {
+                if (Nav.input-kind != 1) {
+                    root.submit(self.text);
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            if Nav.input-kind == 0 && Nav.input-value != "": PillButton {
+                primary: false;
+                text: "Remove";
+                icon: Icons.trash;
+                tapped => {
+                    root.submit("");
+                }
+            }
+            PillButton {
+                horizontal-stretch: 1;
+                text: "Save";
+                tapped => {
+                    root.submit(entry.text);
+                }
+            }
+        }
+    }
+
+    // ---- confirm ----
+    Sheet {
+        open: Nav.sheet == 5;
+        bottom-inset: root.bottom-inset;
+        title: Nav.confirm-title;
+        dismiss => {
+            Nav.sheet = 0;
+        }
+        Text {
+            text: Nav.confirm-text;
+            font-size: 14.5px;
+            color: Theme.text-2;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            PillButton {
+                horizontal-stretch: 1;
+                primary: false;
+                text: "Cancel";
+                tapped => {
+                    Nav.sheet = 0;
+                }
+            }
+
+            PillButton {
+                horizontal-stretch: 1;
+                text: Nav.confirm-action;
+                tone: Nav.confirm-kind == 0 ? Theme.bad : Theme.accent;
+                on-tone: Nav.confirm-kind == 0 ? #ffffff : Theme.on-accent;
+                tapped => {
+                    Store.confirm-accepted(Nav.confirm-kind);
+                    Nav.sheet = 0;
+                }
+            }
+        }
+    }
+
+    function submit(text: string) {
+        if (Nav.input-kind == 0) {
+            Store.set-ship(Nav.input-week, text);
+        } else if (Nav.input-kind == 1) {
+            Store.set-note(Nav.input-week, text);
+        } else {
+            Store.set-github-user(text);
+        }
+        entry.release();
+        Nav.sheet = 0;
+    }
+
+    property <int> input-tick: Nav.input-tick;
+    changed input-tick => {
+        entry.text = Nav.input-value;
+        entry.grab();
+    }
+}

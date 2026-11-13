@@ -1,0 +1,377 @@
+// Data shapes shared between Rust and the UI, and the global that carries them.
+
+export struct TodayVM {
+    // 0 not started, 1 before start, 2 active, 3 exam pause, 4 finished
+    phase: int,
+    date-label: string,
+    week-n: int,
+    week-count: int,
+    month-n: int,
+    week-title: string,
+    month-title: string,
+    week-dates: string,
+    week-progress: float,
+    week-done: int,
+    week-total: int,
+    topics-done: int,
+    topics-total: int,
+    build-done: bool,
+    shipped: bool,
+    needs-ship: bool,
+    extended: bool,
+    overall-progress: float,
+    // 0 learn, 1 rest, 2 build, 3 polish
+    mission-kind: int,
+    mission-label: string,
+    mission-title: string,
+    mission-detail: string,
+    hours-week: float,
+    hours-today: float,
+    budget-min: float,
+    budget-max: float,
+    hours-label: string,
+    streak: int,
+    behind: int,
+    behind-text: string,
+    defer-week: int,
+    defer-text: string,
+    can-catchup: bool,
+    days-to-start: int,
+    start-label: string,
+    resume-label: string,
+    finish-label: string,
+    push-hint: string,
+    push-hint-url: string,
+}
+
+export struct TopicRow {
+    header: bool,
+    key: string,
+    text: string,
+    done: bool,
+}
+
+export struct DayBar {
+    label: string,
+    hours: float,
+    target: float,
+    today: bool,
+    future: bool,
+}
+
+export struct WeekCard {
+    n: int,
+    month: int,
+    month-first: bool,
+    month-title: string,
+    month-goal: string,
+    month-progress: float,
+    title: string,
+    build: string,
+    dates: string,
+    progress: float,
+    // 0 upcoming, 1 current, 2 done, 3 behind
+    status: int,
+    deferred: bool,
+    critical: bool,
+    shipped: bool,
+    project: string,
+    month-last: bool,
+}
+
+export struct WeekDetail {
+    n: int,
+    month: int,
+    title: string,
+    month-title: string,
+    dates: string,
+    progress: float,
+    done: int,
+    total: int,
+    status: int,
+    build: string,
+    build-done: bool,
+    project: string,
+    needs-ship: bool,
+    ship-url: string,
+    ship-date: string,
+    note: string,
+    deferred: bool,
+    can-defer: bool,
+    critical: bool,
+    critical-text: string,
+    has-github-user: bool,
+}
+
+export struct LinkRow {
+    label: string,
+    url: string,
+    host: string,
+}
+
+export struct RepoHit {
+    name: string,
+    url: string,
+    when: string,
+}
+
+export struct ProjectCard {
+    id: string,
+    n: int,
+    week: int,
+    month: int,
+    title: string,
+    desc: string,
+    bits: int,
+    done: int,
+    total: int,
+}
+
+export struct ShipDot {
+    n: int,
+    // 0 upcoming, 1 pushed, 2 current, 3 missed, 4 no push expected
+    state: int,
+}
+
+export struct OutreachRow {
+    id: int,
+    name: string,
+    channel: string,
+    note: string,
+    status: int,
+    date: string,
+}
+
+export struct OutreachVM {
+    sent: int,
+    target: int,
+    replied: int,
+    calls: int,
+    won: int,
+    progress: float,
+    unlocked: bool,
+    lock-text: string,
+    pricing: string,
+    tip: string,
+    this-week: int,
+    client: bool,
+    client-manual: bool,
+}
+
+export struct MonthCard {
+    n: int,
+    title: string,
+    goal: string,
+    checkpoint: string,
+    progress: float,
+    weeks-done: int,
+    weeks-total: int,
+}
+
+export struct CheckRow {
+    key: string,
+    text: string,
+    done: bool,
+    month: int,
+}
+
+export struct ExplainRow {
+    key: string,
+    text: string,
+    // 0 not yet, 1 getting there, 2 can explain
+    rating: int,
+    month: int,
+}
+
+export struct GoalRow {
+    text: string,
+    value: string,
+    progress: float,
+    done: bool,
+}
+
+export struct StatsVM {
+    overall: float,
+    hours: string,
+    weeks-kept: int,
+    weeks-total: int,
+    topics-done: int,
+    topics-total: int,
+    finish: string,
+    streak: int,
+}
+
+export struct CourseRow {
+    label: string,
+    url: string,
+    covers: string,
+    weeks: string,
+}
+
+export struct StartOption {
+    title: string,
+    sub: string,
+}
+
+export struct SettingsVM {
+    start-label: string,
+    finish-label: string,
+    exam-mode: bool,
+    catchup-active: bool,
+    can-catchup: bool,
+    reminders: bool,
+    reminder-time: string,
+    github-user: string,
+    roadmap-title: string,
+    is-custom-roadmap: bool,
+    version: string,
+    native: bool,
+}
+
+export global Nav {
+    in-out property <int> tab: 0;
+    // 0 none, 1 week detail, 2 settings
+    in-out property <int> page: 0;
+    // 0 none, 1 log time, 2 add outreach, 3 edit outreach, 4 text input, 5 confirm
+    in-out property <int> sheet: 0;
+    in-out property <int> open-tick: 0;
+
+    // text input sheet
+    in-out property <string> input-title;
+    in-out property <string> input-hint;
+    in-out property <string> input-value;
+    // 0 ship url, 1 note, 2 github user
+    in-out property <int> input-kind;
+    in-out property <int> input-week;
+    in-out property <int> input-tick: 0;
+
+    // confirm sheet: 0 reset, 1 restore backup, 2 load roadmap
+    in-out property <int> confirm-kind;
+    in-out property <string> confirm-title;
+    in-out property <string> confirm-text;
+    in-out property <string> confirm-action;
+
+    in-out property <int> edit-outreach-index: -1;
+
+    public function ask-text(kind: int, week: int, title: string, hint: string, value: string) {
+        self.input-kind = kind;
+        self.input-week = week;
+        self.input-title = title;
+        self.input-hint = hint;
+        self.input-value = value;
+        self.input-tick += 1;
+        self.sheet = 4;
+    }
+
+    public function confirm(kind: int, title: string, text: string, action: string) {
+        self.confirm-kind = kind;
+        self.confirm-title = title;
+        self.confirm-text = text;
+        self.confirm-action = action;
+        self.sheet = 5;
+    }
+
+    // Returns true if something was closed.
+    public function back() -> bool {
+        if (self.sheet != 0) {
+            self.sheet = 0;
+            return true;
+        }
+        if (self.page != 0) {
+            self.page = 0;
+            return true;
+        }
+        if (self.tab != 0) {
+            self.tab = 0;
+            return true;
+        }
+        return false;
+    }
+}
+
+export global Store {
+    in property <bool> onboarded;
+    in property <string> roadmap-title;
+    in property <string> roadmap-subtitle;
+    in property <string> overview;
+    in property <string> rule;
+    in property <[string]> outcomes;
+    in property <[StartOption]> start-options;
+    in property <int> start-default;
+
+    in property <TodayVM> today;
+    in property <[TopicRow]> today-topics;
+    in property <[DayBar]> days;
+    in property <bool> timer-running;
+    in property <string> timer-text: "00:00";
+
+    in property <[WeekCard]> weeks;
+    in property <string> roadmap-summary;
+
+    in property <WeekDetail> detail;
+    in property <[TopicRow]> detail-topics;
+    in property <[LinkRow]> detail-links;
+    in property <[RepoHit]> repo-hits;
+    // 0 idle, 1 checking, 2 done, 3 failed
+    in property <int> github-state;
+    in property <string> github-message;
+
+    in property <[ProjectCard]> projects;
+    in property <[string]> stage-labels;
+    in property <[ShipDot]> ship-dots;
+
+    in property <[OutreachRow]> outreach;
+    in property <OutreachVM> outreach-vm;
+    in property <[string]> channels;
+    in property <[string]> statuses;
+
+    in property <[MonthCard]> months;
+    in property <[CheckRow]> checks;
+    in property <[ExplainRow]> explains;
+    in property <[GoalRow]> goals;
+    in property <[CheckRow]> profiles;
+    in property <StatsVM> stats;
+    in property <[CourseRow]> courses;
+
+    in property <SettingsVM> settings;
+
+    in property <int> celebrate-tick;
+    in property <bool> celebrating;
+    in property <string> celebrate-title;
+    in property <string> celebrate-text;
+    in property <bool> toast-visible;
+    in property <string> toast-text;
+
+    callback choose-start(int);
+    callback shift-start(int);
+    callback open-week(int);
+    callback toggle-topic(string);
+    callback toggle-build(int);
+    callback set-ship(int, string);
+    callback set-note(int, string);
+    callback defer-week(int);
+    callback undefer-week(int);
+    callback toggle-stage(string, int);
+    callback add-outreach(string, string, string);
+    callback set-outreach-status(int, int);
+    callback delete-outreach(int);
+    callback log-minutes(int);
+    callback undo-log();
+    callback toggle-timer();
+    callback toggle-check(string);
+    callback rate-explain(string, int);
+    callback toggle-profile(string);
+    callback toggle-client();
+    callback set-exam-mode(bool);
+    callback add-catchup();
+    callback remove-catchup();
+    callback set-reminders(bool);
+    callback shift-reminder(int);
+    callback set-github-user(string);
+    callback check-github();
+    callback export-backup();
+    callback import-file();
+    callback confirm-accepted(int);
+    callback open-url(string);
+    callback use-default-roadmap();
+}

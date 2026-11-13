@@ -1,0 +1,300 @@
+import { Theme, Icons } from "theme.slint";
+import { Store, Nav, OutreachRow, OutreachVM } from "store.slint";
+import { Icon, Ring, Reveal, Card, Tap, PillButton, Chip, Bar, Label, PageTitle, Stat, Check, IconTile } from "widgets.slint";
+
+component MessageItem {
+    in property <OutreachRow> o;
+    callback tapped();
+    Card {
+        border-radius: 20px;
+        Tap {
+            radius: 20px;
+            clicked => {
+                root.tapped();
+            }
+        }
+
+        HorizontalLayout {
+            padding: 16px;
+            spacing: 12px;
+            VerticalLayout {
+                spacing: 4px;
+                alignment: center;
+                Text {
+                    text: o.name;
+                    font-size: 15.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: o.channel + " · " + o.date;
+                    font-size: 12.5px;
+                    color: Theme.text-3;
+                }
+
+                if o.note != "": Text {
+                    text: o.note;
+                    font-size: 13.5px;
+                    color: Theme.text-2;
+                    wrap: word-wrap;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                Chip {
+                    text: Store.statuses[o.status];
+                    tone: Theme.status-color(o.status);
+                    selected: o.status == 3;
+                }
+            }
+        }
+    }
+}
+
+export component OutreachPage inherits Rectangle {
+    in property <bool> active;
+    in property <length> top-inset;
+    in property <length> bottom-inset;
+    property <float> t: 0;
+    property <OutreachVM> vm: Store.outreach-vm;
+    states [
+        shown when root.active: {
+            t: 1;
+            in {
+                animate t {
+                    duration: 1000ms;
+                    easing: linear;
+                }
+            }
+        }
+    ]
+    Flickable {
+        content-width: root.width;
+        VerticalLayout {
+            width: root.width;
+            padding-left: Theme.pad;
+            padding-right: Theme.pad;
+            padding-top: root.top-inset + 22px;
+            padding-bottom: root.bottom-inset + 124px;
+            spacing: 14px;
+            alignment: start;
+            Reveal {
+                t: root.t;
+                index: 0;
+                PageTitle {
+                    eyebrow: "GET CLIENTS";
+                    title: "Outreach";
+                    sub: vm.lock-text;
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 1;
+                Card {
+                    Rectangle {
+                        border-radius: parent.border-radius;
+                        background: @linear-gradient(135deg, Theme.m3.with-alpha(0.14) 0%, Theme.m3.with-alpha(0) 55%);
+                    }
+
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 18px;
+                        HorizontalLayout {
+                            spacing: 20px;
+                            Ring {
+                                size: 112px;
+                                thickness: 11px;
+                                progress: vm.progress * min(root.t * 2, 1);
+                                color: Theme.m3;
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text {
+                                        text: vm.sent;
+                                        horizontal-alignment: center;
+                                        font-family: Theme.display;
+                                        font-size: 32px;
+                                        font-weight: 700;
+                                        color: Theme.text;
+                                    }
+
+                                    Text {
+                                        text: "of \{vm.target}";
+                                        horizontal-alignment: center;
+                                        font-size: 12px;
+                                        color: Theme.text-3;
+                                    }
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 6px;
+                                Label {
+                                    text: "MESSAGES SENT";
+                                }
+
+                                Text {
+                                    text: vm.sent >= vm.target ? "Target reached" : "\{vm.target - vm.sent} to go";
+                                    font-size: 19px;
+                                    font-weight: 700;
+                                    color: Theme.text;
+                                }
+
+                                Text {
+                                    text: vm.this-week == 1 ? "1 sent this week" : "\{vm.this-week} sent this week";
+                                    font-size: 13.5px;
+                                    color: Theme.text-2;
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            Stat {
+                                value: vm.replied;
+                                label: "Replied";
+                                tone: Theme.m1;
+                            }
+
+                            Stat {
+                                value: vm.calls;
+                                label: "Calls";
+                                tone: Theme.m2;
+                            }
+
+                            Stat {
+                                value: vm.won;
+                                label: "Won";
+                                tone: Theme.accent;
+                            }
+                        }
+
+                        PillButton {
+                            text: "Log a message";
+                            icon: Icons.plus;
+                            tone: Theme.m3;
+                            tapped => {
+                                Nav.sheet = 2;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 2;
+                Card {
+                    background: vm.client ? Theme.accent.with-alpha(0.08) : Theme.surface;
+                    border-color: vm.client ? Theme.accent.with-alpha(0.4) : Theme.line;
+                    Tap {
+                        radius: 26px;
+                        clicked => {
+                            Store.toggle-client();
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding: 18px;
+                        spacing: 14px;
+                        IconTile {
+                            icon: Icons.trophy;
+                            tone: vm.client ? Theme.accent : Theme.text-2;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: vm.client ? "First paid client landed" : "First paid client";
+                                font-size: 16px;
+                                font-weight: 700;
+                                color: Theme.text;
+                            }
+
+                            Text {
+                                text: vm.client ? "The goal of the whole roadmap." : "Mark a message as Won, or tick this.";
+                                font-size: 13px;
+                                color: Theme.text-3;
+                                wrap: word-wrap;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 0;
+                            Check {
+                                checked: vm.client;
+                            }
+                        }
+                    }
+                }
+            }
+
+            if vm.pricing != "": Reveal {
+                t: root.t;
+                index: 3;
+                Card {
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 8px;
+                        Label {
+                            text: "PRICING STARTING POINT";
+                        }
+
+                        Text {
+                            text: vm.pricing;
+                            font-size: 14.5px;
+                            color: Theme.text;
+                            wrap: word-wrap;
+                        }
+
+                        if vm.tip != "": Text {
+                            text: vm.tip;
+                            font-size: 13px;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 3;
+                VerticalLayout {
+                    padding-top: 10px;
+                    Label {
+                        text: Store.outreach.length == 0 ? "NO MESSAGES YET" : "MESSAGES";
+                    }
+                }
+            }
+
+            if Store.outreach.length == 0: Reveal {
+                t: root.t;
+                index: 4;
+                Text {
+                    text: "Each message you log counts toward the target. Tap one later to mark a reply, a call or a win.";
+                    font-size: 14px;
+                    color: Theme.text-3;
+                    wrap: word-wrap;
+                }
+            }
+            for o[i] in Store.outreach: Reveal {
+                t: root.t;
+                index: i + 4;
+                MessageItem {
+                    o: o;
+                    tapped => {
+                        Nav.edit-outreach-index = i;
+                        Nav.sheet = 3;
+                    }
+                }
+            }
+        }
+    }
+}

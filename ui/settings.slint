@@ -1,0 +1,397 @@
+import { AboutSlint } from "std-widgets.slint";
+import { Theme, Icons } from "theme.slint";
+import { Store, Nav, SettingsVM } from "store.slint";
+import { Icon, Reveal, Card, Tap, PillButton, IconButton, Chip, Label, Toggle, IconTile } from "widgets.slint";
+
+component Row {
+    in property <string> title;
+    in property <string> sub;
+    in property <image> icon;
+    in property <color> tone: Theme.text-2;
+    in property <bool> tappable: false;
+    callback tapped();
+    min-height: max(64px, lay.min-height);
+    preferred-height: max(64px, lay.preferred-height);
+    if tappable: Tap {
+        radius: 16px;
+        clicked => {
+            root.tapped();
+        }
+    }
+    lay := HorizontalLayout {
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 14px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            IconTile {
+                icon: root.icon;
+                tone: root.tone;
+                size: 40px;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 3px;
+            Text {
+                text: root.title;
+                font-size: 15.5px;
+                font-weight: 600;
+                color: Theme.text;
+                wrap: word-wrap;
+            }
+
+            if root.sub != "": Text {
+                text: root.sub;
+                font-size: 13px;
+                color: Theme.text-3;
+                wrap: word-wrap;
+            }
+        }
+
+        HorizontalLayout {
+            horizontal-stretch: 0;
+            spacing: 8px;
+            @children
+        }
+    }
+}
+
+component Mid {
+    VerticalLayout {
+        alignment: center;
+        @children
+    }
+}
+
+export component SettingsPage inherits Rectangle {
+    in property <bool> open;
+    in property <length> top-inset;
+    in property <length> bottom-inset;
+    property <float> t: 0;
+    property <SettingsVM> s: Store.settings;
+    states [
+        shown when root.open: {
+            t: 1;
+            in {
+                animate t {
+                    duration: 900ms;
+                    easing: linear;
+                }
+            }
+        }
+    ]
+    changed open => {
+        if (self.open) {
+            scroller.content-y = 0;
+        }
+    }
+
+    Rectangle {
+        background: Theme.bg;
+    }
+
+    TouchArea { }
+
+    scroller := Flickable {
+        y: root.top-inset + 60px;
+        height: root.height - self.y;
+        content-width: root.width;
+        VerticalLayout {
+            width: root.width;
+            padding-left: Theme.pad;
+            padding-right: Theme.pad;
+            padding-top: 8px;
+            padding-bottom: root.bottom-inset + 40px;
+            spacing: 14px;
+            alignment: start;
+            Reveal {
+                t: root.t;
+                index: 0;
+                Text {
+                    text: "Settings";
+                    font-family: Theme.display;
+                    font-size: 32px;
+                    font-weight: 700;
+                    color: Theme.text;
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 1;
+                Card {
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-top: 16px;
+                        padding-bottom: 8px;
+                        Label {
+                            text: "PLAN";
+                        }
+
+                        Row {
+                            icon: Icons.calendar;
+                            tone: Theme.m1;
+                            title: "Week 1 starts " + s.start-label;
+                            sub: s.finish-label;
+                            Mid {
+                                IconButton {
+                                    icon: Icons.minus;
+                                    size: 38px;
+                                    tapped => {
+                                        Store.shift-start(-1);
+                                    }
+                                }
+                            }
+
+                            Mid {
+                                IconButton {
+                                    icon: Icons.plus;
+                                    size: 38px;
+                                    tapped => {
+                                        Store.shift-start(1);
+                                    }
+                                }
+                            }
+                        }
+
+                        Row {
+                            icon: Icons.grad;
+                            tone: Theme.m2;
+                            title: "Exam mode";
+                            sub: "Pauses the plan. Every later week moves back until you switch it off.";
+                            Mid {
+                                Toggle {
+                                    on: s.exam-mode;
+                                    toggled => {
+                                        Store.set-exam-mode(!s.exam-mode);
+                                    }
+                                }
+                            }
+                        }
+
+                        Row {
+                            icon: Icons.calendar-plus;
+                            tone: Theme.warn;
+                            title: "Catch-up week";
+                            sub: s.catchup-active ? "This week is extra time on the same plan week." : "Spend one more week on the current plan week.";
+                            Mid {
+                                PillButton {
+                                    compact: true;
+                                    primary: false;
+                                    enabled: s.catchup-active || s.can-catchup;
+                                    text: s.catchup-active ? "Remove" : "Add";
+                                    tapped => {
+                                        if (s.catchup-active) {
+                                            Store.remove-catchup();
+                                        } else {
+                                            Store.add-catchup();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 2;
+                Card {
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-top: 16px;
+                        padding-bottom: 8px;
+                        Label {
+                            text: "REMINDERS";
+                        }
+
+                        Row {
+                            icon: Icons.bell;
+                            tone: Theme.accent;
+                            title: "Daily reminder";
+                            sub: s.native ? "One notification a day with that day's block. Nothing on rest days." : "Works on the phone build only.";
+                            Mid {
+                                Toggle {
+                                    on: s.reminders;
+                                    toggled => {
+                                        Store.set-reminders(!s.reminders);
+                                    }
+                                }
+                            }
+                        }
+
+                        Row {
+                            icon: Icons.clock;
+                            tone: Theme.text-2;
+                            title: "At " + s.reminder-time;
+                            sub: "";
+                            opacity: s.reminders ? 1 : 0.45;
+                            Mid {
+                                IconButton {
+                                    icon: Icons.minus;
+                                    size: 38px;
+                                    tapped => {
+                                        Store.shift-reminder(-30);
+                                    }
+                                }
+                            }
+
+                            Mid {
+                                IconButton {
+                                    icon: Icons.plus;
+                                    size: 38px;
+                                    tapped => {
+                                        Store.shift-reminder(30);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 3;
+                Card {
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-top: 16px;
+                        padding-bottom: 8px;
+                        Label {
+                            text: "GITHUB";
+                        }
+
+                        Row {
+                            icon: Icons.git;
+                            tone: Theme.m1;
+                            tappable: true;
+                            title: s.github-user == "" ? "Add your username" : "@" + s.github-user;
+                            sub: "Used to spot this week's push from your public repos. Nothing is uploaded.";
+                            tapped => {
+                                Nav.ask-text(2, 0, "GitHub username", "octocat", s.github-user);
+                            }
+                            Mid {
+                                Icon {
+                                    source: Icons.pencil;
+                                    size: 16px;
+                                    tint: Theme.text-3;
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 4;
+                Card {
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-top: 16px;
+                        padding-bottom: 8px;
+                        Label {
+                            text: "DATA";
+                        }
+
+                        Row {
+                            icon: Icons.upload;
+                            title: "Export a backup";
+                            sub: "Saves the roadmap and all progress as one JSON file.";
+                            tappable: true;
+                            tapped => {
+                                Store.export-backup();
+                            }
+                        }
+
+                        Row {
+                            icon: Icons.download;
+                            title: "Import a file";
+                            sub: "Restore a backup, or load a different roadmap (JSON).";
+                            tappable: true;
+                            tapped => {
+                                Store.import-file();
+                            }
+                        }
+
+                        if s.is-custom-roadmap: Row {
+                            icon: Icons.map;
+                            title: "Back to the built-in roadmap";
+                            sub: "Progress on \"" + s.roadmap-title + "\" is kept.";
+                            tappable: true;
+                            tapped => {
+                                Store.use-default-roadmap();
+                            }
+                        }
+                        Row {
+                            icon: Icons.trash;
+                            tone: Theme.bad;
+                            title: "Reset progress";
+                            sub: "Clears everything for this roadmap.";
+                            tappable: true;
+                            tapped => {
+                                Nav.confirm(0, "Reset all progress?", "Topics, pushes, time, outreach and notes for this roadmap are deleted. Export a backup first if you might want them back.", "Reset");
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 5;
+                VerticalLayout {
+                    padding-top: 8px;
+                    spacing: 4px;
+                    Text {
+                        text: s.roadmap-title + " · v" + s.version;
+                        horizontal-alignment: center;
+                        font-size: 12.5px;
+                        color: Theme.text-3;
+                    }
+
+                    HorizontalLayout {
+                        alignment: center;
+                        padding-top: 10px;
+                        padding-bottom: 6px;
+                        AboutSlint {
+                            width: 170px;
+                            height: 104px;
+                        }
+                    }
+
+                    Text {
+                        text: "Fonts: Inter, Space Grotesk. Icons: Lucide.";
+                        horizontal-alignment: center;
+                        font-size: 12.5px;
+                        color: Theme.text-3;
+                        wrap: word-wrap;
+                    }
+                }
+            }
+        }
+    }
+
+    Rectangle {
+        y: 0;
+        height: root.top-inset + 60px;
+        background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.92) 70%, Theme.bg.with-alpha(0) 100%);
+        IconButton {
+            x: Theme.pad - 4px;
+            y: root.top-inset + 8px;
+            icon: Icons.chevron-left;
+            tapped => {
+                Nav.page = 0;
+            }
+        }
+    }
+}

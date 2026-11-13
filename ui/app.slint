@@ -1,0 +1,285 @@
+import { Theme, Icons } from "theme.slint";
+import { Store, Nav } from "store.slint";
+import { Icon } from "widgets.slint";
+import { TodayPage } from "today.slint";
+import { RoadmapPage } from "roadmap.slint";
+import { WeekPage } from "week.slint";
+import { ProjectsPage } from "projects.slint";
+import { OutreachPage } from "outreach.slint";
+import { ProgressPage } from "progress.slint";
+import { SettingsPage } from "settings.slint";
+import { Onboarding } from "onboarding.slint";
+import { Sheets } from "sheets.slint";
+import { Celebration, Toast } from "overlay.slint";
+
+export { Store, Nav }
+
+component NavItem {
+    in property <image> icon;
+    in property <string> label;
+    in property <bool> active;
+    callback tapped();
+    VerticalLayout {
+        alignment: center;
+        spacing: 4px;
+        HorizontalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                size: 22px;
+                tint: root.active ? Theme.accent : Theme.text-3;
+                transform-scale: ta.pressed ? 0.8 : root.active ? 1.08 : 1;
+                animate transform-scale {
+                    duration: 260ms;
+                    easing: cubic-bezier(0.34, 1.7, 0.64, 1);
+                }
+                animate tint { duration: 200ms; }
+            }
+        }
+
+        Text {
+            text: root.label;
+            horizontal-alignment: center;
+            font-size: 10.5px;
+            font-weight: 600;
+            color: root.active ? Theme.text : Theme.text-3;
+            animate color { duration: 200ms; }
+        }
+    }
+
+    ta := TouchArea {
+        clicked => {
+            root.tapped();
+        }
+    }
+}
+
+component NavBar {
+    property <length> item-width: (self.width - 12px) / 5;
+    height: 68px;
+    Rectangle {
+        border-radius: 28px;
+        background: #171a22f5;
+        border-width: 1px;
+        border-color: Theme.line-strong;
+        drop-shadow-blur: 34px;
+        drop-shadow-color: #000000b0;
+        drop-shadow-offset-y: 12px;
+    }
+
+    Rectangle {
+        x: 6px + Nav.tab * root.item-width + 5px;
+        y: 8px;
+        width: root.item-width - 10px;
+        height: 52px;
+        border-radius: 21px;
+        background: Theme.accent.with-alpha(0.11);
+        animate x {
+            duration: 420ms;
+            easing: cubic-bezier(0.34, 1.35, 0.64, 1);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 6px;
+        padding-right: 6px;
+        for item[i] in [
+            { icon: Icons.sun, label: "Today" },
+            { icon: Icons.map, label: "Roadmap" },
+            { icon: Icons.rocket, label: "Projects" },
+            { icon: Icons.send, label: "Outreach" },
+            { icon: Icons.chart, label: "Progress" },
+        ]: NavItem {
+            icon: item.icon;
+            label: item.label;
+            active: Nav.tab == i;
+            tapped => {
+                Nav.tab = i;
+            }
+        }
+    }
+}
+
+export component AppWindow inherits Window {
+    // Extra top padding used when previewing on a desktop, where there is no status bar.
+    in property <length> preview-top-inset: 0px;
+    property <length> top: max(self.safe-area-insets.top, self.preview-top-inset);
+    property <length> bottom: self.safe-area-insets.bottom;
+    property <length> keyboard: self.virtual-keyboard-size.height;
+    property <bool> started: false;
+    property <bool> ready: Store.onboarded && self.started;
+    property <bool> covered: Nav.page != 0;
+    property <color> glow: Nav.tab == 3 ? Theme.m3 : Nav.tab == 4 ? Theme.accent : Theme.month-color(max(Store.today.month-n, 1));
+
+    title: "Roadmap";
+    preferred-width: 412px;
+    preferred-height: 915px;
+    background: Theme.bg;
+    default-font-family: Theme.body;
+    default-font-size: 15px;
+    forward-focus: keys;
+
+    // Lets the first screen animate in instead of appearing fully formed.
+    Timer {
+        interval: 80ms;
+        running: !root.started;
+        triggered => {
+            root.started = true;
+        }
+    }
+
+    keys := FocusScope {
+        key-pressed(event) => {
+            if (event.text == Key.Escape || event.text == Key.Back) {
+                return Nav.back() ? accept : reject;
+            }
+            return reject;
+        }
+        property <int> sheet: Nav.sheet;
+        changed sheet => {
+            if (self.sheet == 0) {
+                self.focus();
+            }
+        }
+
+        main := Rectangle {
+            transform-scale: root.covered ? 0.94 : 1;
+            opacity: root.covered ? 0.0 : 1;
+            animate transform-scale {
+                duration: 460ms;
+                easing: cubic-bezier(0.22, 1, 0.36, 1);
+            }
+            animate opacity { duration: 300ms; }
+
+            Rectangle {
+                width: 900px;
+                height: 900px;
+                x: (root.width - self.width) / 2;
+                y: -520px;
+                background: @radial-gradient(circle, root.glow.with-alpha(0.26) 0%, root.glow.with-alpha(0.10) 35%, root.glow.with-alpha(0) 70%);
+                animate background { duration: 600ms; }
+            }
+
+            TodayPage {
+                active: root.ready && Nav.tab == 0;
+                top-inset: root.top;
+                bottom-inset: root.bottom;
+                opacity: Nav.tab == 0 ? 1 : 0;
+                visible: self.opacity > 0;
+                animate opacity { duration: 200ms; }
+            }
+
+            RoadmapPage {
+                active: root.ready && Nav.tab == 1;
+                top-inset: root.top;
+                bottom-inset: root.bottom;
+                opacity: Nav.tab == 1 ? 1 : 0;
+                visible: self.opacity > 0;
+                animate opacity { duration: 200ms; }
+            }
+
+            ProjectsPage {
+                active: root.ready && Nav.tab == 2;
+                top-inset: root.top;
+                bottom-inset: root.bottom;
+                opacity: Nav.tab == 2 ? 1 : 0;
+                visible: self.opacity > 0;
+                animate opacity { duration: 200ms; }
+            }
+
+            OutreachPage {
+                active: root.ready && Nav.tab == 3;
+                top-inset: root.top;
+                bottom-inset: root.bottom;
+                opacity: Nav.tab == 3 ? 1 : 0;
+                visible: self.opacity > 0;
+                animate opacity { duration: 200ms; }
+            }
+
+            ProgressPage {
+                active: root.ready && Nav.tab == 4;
+                top-inset: root.top;
+                bottom-inset: root.bottom;
+                opacity: Nav.tab == 4 ? 1 : 0;
+                visible: self.opacity > 0;
+                animate opacity { duration: 200ms; }
+            }
+
+            // fade behind the status bar
+            Rectangle {
+                y: 0;
+                height: root.top + 6px;
+                background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.85) 60%, Theme.bg.with-alpha(0) 100%);
+            }
+
+            // fade under the nav bar
+            Rectangle {
+                height: root.bottom + 130px;
+                y: root.height - self.height;
+                background: @linear-gradient(180deg, Theme.bg.with-alpha(0) 0%, Theme.bg.with-alpha(0.9) 55%, Theme.bg 100%);
+                opacity: root.ready ? 1 : 0;
+            }
+
+            NavBar {
+                x: 14px;
+                width: root.width - 28px;
+                y: root.ready ? root.height - root.bottom - 12px - self.height : root.height + 20px;
+                animate y {
+                    duration: 600ms;
+                    easing: cubic-bezier(0.22, 1, 0.36, 1);
+                }
+            }
+        }
+
+        WeekPage {
+            open: Nav.page == 1;
+            top-inset: root.top;
+            bottom-inset: root.bottom;
+            x: self.open ? 0px : root.width;
+            visible: self.x < root.width;
+            animate x {
+                duration: 460ms;
+                easing: cubic-bezier(0.22, 1, 0.36, 1);
+            }
+        }
+
+        SettingsPage {
+            open: Nav.page == 2;
+            top-inset: root.top;
+            bottom-inset: root.bottom;
+            x: self.open ? 0px : root.width;
+            visible: self.x < root.width;
+            animate x {
+                duration: 460ms;
+                easing: cubic-bezier(0.22, 1, 0.36, 1);
+            }
+        }
+
+        Onboarding {
+            open: root.started && !Store.onboarded;
+            top-inset: root.top;
+            bottom-inset: root.bottom;
+            opacity: Store.onboarded ? 0 : 1;
+            y: Store.onboarded ? -40px : 0px;
+            visible: self.opacity > 0;
+            animate opacity { duration: 420ms; }
+            animate y {
+                duration: 420ms;
+                easing: ease-in;
+            }
+        }
+
+        Sheets {
+            bottom-inset: root.bottom;
+            keyboard: root.keyboard;
+        }
+
+        Toast {
+            top-inset: root.top;
+        }
+
+        Celebration {
+            top-inset: root.top;
+        }
+    }
+}

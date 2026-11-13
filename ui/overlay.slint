@@ -1,0 +1,132 @@
+import { Theme, Icons } from "theme.slint";
+import { Store } from "store.slint";
+import { Icon, IconTile } from "widgets.slint";
+
+component Particle inherits Rectangle {
+    in property <int> seed;
+    in property <float> p;
+    in property <length> origin-x;
+    in property <length> origin-y;
+    property <float> a: Math.mod(seed * 0.618034, 1);
+    property <float> b: Math.mod(seed * 0.754877 + 0.31, 1);
+    property <angle> dir: -90deg + (a - 0.5) * 170deg;
+    property <length> reach: 180px + b * 420px;
+    property <float> e: 1 - pow(1 - p, 2.4);
+    property <[color]> palette: [Theme.accent, Theme.m1, Theme.m2, Theme.m3, #ffffff];
+    x: origin-x + cos(dir) * reach * e - self.width / 2;
+    y: origin-y + sin(dir) * reach * e + 760px * p * p - self.height / 2;
+    width: 7px + a * 6px;
+    height: Math.mod(seed, 3) == 0 ? self.width : 12px + b * 8px;
+    border-radius: Math.mod(seed, 3) == 0 ? self.width / 2 : 2px;
+    background: palette[Math.mod(seed, 5)];
+    opacity: p < 0.65 ? 1 : max(0, (1 - p) / 0.35);
+    transform-rotation: p * (b - 0.5) * 1800deg;
+}
+
+// Confetti burst plus a banner, played whenever `Store.celebrate-tick` changes.
+export component Celebration inherits Rectangle {
+    in property <length> top-inset;
+    // Rust switches `celebrating` on and, a few seconds later, off again.
+    property <bool> playing: Store.celebrating;
+    property <duration> began;
+    // Driven straight off the frame clock so every burst starts from zero.
+    property <float> p: root.playing ? clamp((animation-tick() - root.began) / 2600ms, 0, 1) : 0;
+    property <int> tick: Store.celebrate-tick;
+    changed tick => {
+        self.began = animation-tick();
+    }
+
+    if root.playing: Rectangle {
+        for n in 44: Particle {
+            seed: n;
+            p: root.p;
+            origin-x: root.width / 2;
+            origin-y: root.height * 0.42;
+        }
+    }
+
+    Rectangle {
+        x: 20px;
+        width: root.width - 40px;
+        height: banner.preferred-height;
+        y: root.playing ? root.top-inset + 14px : -self.height - 30px;
+        border-radius: 24px;
+        background: Theme.surface-2;
+        border-width: 1px;
+        border-color: Theme.accent.with-alpha(0.5);
+        drop-shadow-blur: 30px;
+        drop-shadow-color: #000000aa;
+        drop-shadow-offset-y: 10px;
+        animate y {
+            duration: 520ms;
+            easing: cubic-bezier(0.34, 1.4, 0.64, 1);
+        }
+        banner := HorizontalLayout {
+            padding: 16px;
+            spacing: 14px;
+            VerticalLayout {
+                alignment: center;
+                IconTile {
+                    icon: Icons.rocket;
+                    tone: Theme.accent;
+                    size: 44px;
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 2px;
+                Text {
+                    text: Store.celebrate-title;
+                    font-size: 16.5px;
+                    font-weight: 700;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+
+                Text {
+                    text: Store.celebrate-text;
+                    font-size: 13.5px;
+                    color: Theme.text-2;
+                    wrap: word-wrap;
+                }
+            }
+        }
+    }
+}
+
+export component Toast inherits Rectangle {
+    in property <length> top-inset;
+    property <bool> showing: Store.toast-visible;
+
+    Rectangle {
+        x: (root.width - self.width) / 2;
+        width: min(root.width - 40px, lay.preferred-width);
+        height: 46px;
+        y: root.showing ? root.top-inset + 14px : -70px;
+        opacity: root.showing ? 1 : 0;
+        border-radius: 23px;
+        background: Theme.text;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #000000aa;
+        drop-shadow-offset-y: 8px;
+        animate y {
+            duration: 420ms;
+            easing: cubic-bezier(0.34, 1.3, 0.64, 1);
+        }
+        animate opacity { duration: 240ms; }
+        lay := HorizontalLayout {
+            padding-left: 20px;
+            padding-right: 20px;
+            Text {
+                text: Store.toast-text;
+                vertical-alignment: center;
+                horizontal-alignment: center;
+                font-size: 14px;
+                font-weight: 600;
+                color: Theme.bg;
+                overflow: elide;
+            }
+        }
+    }
+}

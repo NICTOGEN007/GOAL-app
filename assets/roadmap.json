@@ -1,0 +1,293 @@
+{
+  "id": "ai-freelancing-m1-3",
+  "title": "AI Freelancing Roadmap",
+  "subtitle": "Months 1–3",
+  "overview": "In 12 weeks, go from Python + Flask to landing a first paid AI-integration client.",
+  "skills": "Main skill: AI integration (LLM apps, RAG, agents, automation). Second skill: computer vision.",
+  "rule": "Learn a topic, then build with it the same week. Every week ends with something pushed to GitHub.",
+  "budget": { "minHours": 12, "maxHours": 15 },
+  "routine": [
+    { "days": [1, 2, 3, 4], "kind": "learn", "title": "Learn", "detail": "Learn this week's topic (docs or a course), with code-along", "hours": 2.0, "label": "~2 h" },
+    { "days": [5], "kind": "rest", "title": "Rest or catch up", "detail": "Rest, or catch up on anything unfinished", "hours": 0.5, "label": "0–1 h" },
+    { "days": [6], "kind": "build", "title": "Build", "detail": "Build the week's project", "hours": 3.5, "label": "3–4 h" },
+    { "days": [7], "kind": "polish", "title": "Polish and push", "detail": "Polish, push to GitHub, write a short LinkedIn post", "hours": 2.5, "label": "2–3 h" }
+  ],
+  "outcomes": [
+    "4 portfolio projects, deployed and with demo videos",
+    "A GitHub, LinkedIn and one freelance-platform profile",
+    "50+ personalised outreach messages sent",
+    "1 paid client (even a small one)"
+  ],
+  "projectStages": ["Built", "README", "Dockerised", "Deployed", "Demo video"],
+  "projects": [
+    { "id": "p1", "week": 4, "title": "AI Email/Invoice Assistant", "desc": "Containerised, with a Streamlit UI and a 2-minute demo video" },
+    { "id": "p2", "week": 6, "title": "Chat with your documents", "desc": "RAG bot with citations and an eval report showing accuracy" },
+    { "id": "p3", "week": 7, "title": "WhatsApp / Telegram support bot", "desc": "Answers FAQs for a small business and logs leads to a Google Sheet" },
+    { "id": "p4", "week": 8, "title": "Custom object detector", "desc": "Live webcam demo (e.g. Indian food items or products), plus a Pi version if time allows" }
+  ],
+  "profiles": [
+    "GitHub profile and READMEs with GIFs",
+    "LinkedIn headline + featured projects",
+    "One platform profile (Upwork or Contra)",
+    "1-page portfolio site on GitHub Pages"
+  ],
+  "outreach": {
+    "target": 50,
+    "fromMonth": 3,
+    "channels": ["LinkedIn", "Upwork", "Contra", "Email", "WhatsApp", "Warm intro", "Agency"],
+    "pricing": "Small bot or automation $150–400, RAG system $400–1,500. Charge for scope, not hours.",
+    "tip": "A narrow offer works best, e.g. \"I build RAG chatbots for small businesses\"."
+  },
+  "fallBehind": {
+    "text": "Skip Week 8 (computer vision) and come back to it after landing a client. Never skip Weeks 5–7 or 12, because those are what clients pay for.",
+    "skippableWeeks": [8],
+    "criticalWeeks": [5, 6, 7, 12]
+  },
+  "months": [
+    {
+      "title": "Foundations and your first LLM app",
+      "goal": "Write clean, production-style Python and call LLMs from your own backend.",
+      "checkpoint": "You can explain tokens, tool calling and structured output, and Project 1 runs with one docker compose up.",
+      "explain": ["Tokens", "Tool calling", "Structured output"],
+      "checks": ["Project 1 runs in Docker with one `docker compose up`"],
+      "weeks": [
+        {
+          "n": 1,
+          "title": "Python depth and Git",
+          "groups": [
+            { "title": "Python depth", "items": ["Virtual envs (venv / uv)", "Type hints", "dataclasses", "Error handling", "Logging", "requests / httpx", "Async basics (asyncio)", ".env secrets"] },
+            { "title": "Git", "items": ["Branches", "Commits", "Pull requests", "README writing"] }
+          ],
+          "build": "CLI script that calls a public API and saves results to SQLite; pushed to GitHub with a clean README",
+          "links": [
+            { "label": "Official Python tutorial", "url": "https://docs.python.org/3/tutorial/" },
+            { "label": "uv docs", "url": "https://docs.astral.sh/uv/" },
+            { "label": "Python logging HOWTO", "url": "https://docs.python.org/3/howto/logging.html" },
+            { "label": "asyncio docs", "url": "https://docs.python.org/3/library/asyncio.html" },
+            { "label": "HTTPX", "url": "https://www.python-httpx.org/" },
+            { "label": "Pro Git book", "url": "https://git-scm.com/book/en/v2" },
+            { "label": "GitHub Skills", "url": "https://skills.github.com/" }
+          ]
+        },
+        {
+          "n": 2,
+          "title": "APIs and backend",
+          "groups": [
+            { "title": "APIs", "items": ["REST concepts", "JSON", "HTTP status codes"] },
+            { "title": "FastAPI", "items": ["Routes", "Pydantic models", "Dependency injection", "Auto docs"] },
+            { "title": "Auth basics", "items": ["API keys", "JWT", "CORS"] }
+          ],
+          "build": "Rebuild one of your Flask apps in FastAPI with a proper API",
+          "links": [
+            { "label": "MDN HTTP guide", "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP" },
+            { "label": "FastAPI tutorial", "url": "https://fastapi.tiangolo.com/tutorial/" },
+            { "label": "FastAPI security", "url": "https://fastapi.tiangolo.com/tutorial/security/" },
+            { "label": "Pydantic docs", "url": "https://docs.pydantic.dev/" },
+            { "label": "JWT introduction", "url": "https://jwt.io/introduction" }
+          ]
+        },
+        {
+          "n": 3,
+          "title": "LLM fundamentals",
+          "groups": [
+            { "title": "LLM fundamentals", "items": ["Tokens and context windows", "Temperature", "Cost per token", "OpenAI / Gemini / Claude APIs", "Streaming", "Structured output (JSON mode, Pydantic)", "Function / tool calling", "Local models via Ollama's API"] },
+            { "title": "Prompt design", "items": ["System prompts", "Few-shot", "Chain-of-thought", "Guarding against prompt injection"] }
+          ],
+          "build": "FastAPI endpoint that extracts structured data (name, date, amount) from messy text or invoices",
+          "links": [
+            { "label": "OpenAI docs", "url": "https://platform.openai.com/docs" },
+            { "label": "Claude docs", "url": "https://docs.claude.com/" },
+            { "label": "Gemini API docs", "url": "https://ai.google.dev/gemini-api/docs" },
+            { "label": "Ollama API", "url": "https://github.com/ollama/ollama/blob/main/docs/api.md" },
+            { "label": "Prompt engineering guide", "url": "https://docs.claude.com/en/docs/build-with-claude/prompt-engineering/overview" },
+            { "label": "DeepLearning.AI short courses", "url": "https://www.deeplearning.ai/short-courses/" },
+            { "label": "OWASP Top 10 for LLMs", "url": "https://genai.owasp.org/llm-top-10/" }
+          ]
+        },
+        {
+          "n": 4,
+          "title": "Docker, demos and Linux",
+          "groups": [
+            { "title": "Docker", "items": ["Images", "Dockerfile", "docker-compose", "Volumes", "Env vars"] },
+            { "title": "Basic frontend", "items": ["Streamlit or Gradio for quick demos"] },
+            { "title": "Linux server basics", "items": ["SSH", "systemd", "nginx"] }
+          ],
+          "build": "Project 1: \"AI Email/Invoice Assistant\", containerised, with a Streamlit UI and a 2-minute demo video",
+          "project": "p1",
+          "links": [
+            { "label": "Docker Get Started", "url": "https://docs.docker.com/get-started/" },
+            { "label": "Docker Compose docs", "url": "https://docs.docker.com/compose/" },
+            { "label": "Streamlit docs", "url": "https://docs.streamlit.io/" },
+            { "label": "Gradio quickstart", "url": "https://www.gradio.app/guides/quickstart" },
+            { "label": "ArchWiki: systemd", "url": "https://wiki.archlinux.org/title/Systemd" },
+            { "label": "ArchWiki: nginx", "url": "https://wiki.archlinux.org/title/Nginx" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "RAG, agents, automation and computer vision",
+      "goal": "Build the four kinds of systems clients pay for most.",
+      "checkpoint": "You can explain chunking, retrieval and evaluation trade-offs, and debug a bot that gives wrong answers. This is the skill clients care about most.",
+      "explain": ["Chunking", "Retrieval", "Evaluation trade-offs", "Debugging a bot that gives wrong answers"],
+      "checks": ["Projects 2–4 are on GitHub", "The RAG bot has an eval score you can show a client"],
+      "weeks": [
+        {
+          "n": 5,
+          "title": "Embeddings and vector search",
+          "groups": [
+            { "title": "Embeddings and vector search", "items": ["What embeddings are", "Cosine similarity", "Chunking strategies", "Metadata filters"] },
+            { "title": "Vector DBs", "items": ["Chroma (local)", "pgvector or Qdrant"] },
+            { "title": "Document parsing", "items": ["PDFs (pypdf)", "DOCX", "Web pages (unstructured)"] }
+          ],
+          "build": "Semantic search over your college notes or VTU syllabus PDFs",
+          "links": [
+            { "label": "OpenAI embeddings guide", "url": "https://platform.openai.com/docs/guides/embeddings" },
+            { "label": "Chroma docs", "url": "https://docs.trychroma.com/" },
+            { "label": "pgvector", "url": "https://github.com/pgvector/pgvector" },
+            { "label": "Qdrant docs", "url": "https://qdrant.tech/documentation/" },
+            { "label": "pypdf docs", "url": "https://pypdf.readthedocs.io/" },
+            { "label": "Unstructured docs", "url": "https://docs.unstructured.io/" }
+          ]
+        },
+        {
+          "n": 6,
+          "title": "RAG pipelines and evaluation",
+          "groups": [
+            { "title": "RAG pipelines", "items": ["Retrieve → rerank → generate", "Citations", "Hybrid search (BM25 + vectors)", "Handling \"I don't know\""] },
+            { "title": "Frameworks", "items": ["LlamaIndex or LangChain (learn one well)"] },
+            { "title": "Evaluation", "items": ["Test question sets", "Faithfulness and relevance checks (Ragas or LLM-as-judge)"] }
+          ],
+          "build": "Project 2: \"Chat with your documents\" bot with citations and an eval report showing accuracy",
+          "project": "p2",
+          "links": [
+            { "label": "LlamaIndex docs", "url": "https://docs.llamaindex.ai/" },
+            { "label": "LangChain docs", "url": "https://python.langchain.com/docs/" },
+            { "label": "Ragas docs", "url": "https://docs.ragas.io/" },
+            { "label": "Hamel Husain on LLM evals", "url": "https://hamel.dev/blog/posts/evals/" },
+            { "label": "DeepLearning.AI short courses (RAG)", "url": "https://www.deeplearning.ai/short-courses/" }
+          ]
+        },
+        {
+          "n": 7,
+          "title": "Agents, automation and bots",
+          "groups": [
+            { "title": "Agents and tool use", "items": ["Tool-calling loops", "Memory", "Multi-step workflows", "LangGraph basics", "MCP (Model Context Protocol) basics"] },
+            { "title": "Automation", "items": ["n8n (self-hosted)", "Webhooks", "Google Sheets / Gmail / Slack integrations"] },
+            { "title": "WhatsApp / Telegram bots", "items": ["Telegram Bot API", "WhatsApp Cloud API"] }
+          ],
+          "build": "Project 3: WhatsApp or Telegram support bot for a small business that answers FAQs and logs leads to a Google Sheet",
+          "project": "p3",
+          "links": [
+            { "label": "LangGraph docs", "url": "https://langchain-ai.github.io/langgraph/" },
+            { "label": "LangChain Academy", "url": "https://academy.langchain.com/" },
+            { "label": "Model Context Protocol", "url": "https://modelcontextprotocol.io/" },
+            { "label": "n8n docs", "url": "https://docs.n8n.io/" },
+            { "label": "Telegram Bot API", "url": "https://core.telegram.org/bots/api" },
+            { "label": "WhatsApp Cloud API", "url": "https://developers.facebook.com/docs/whatsapp/cloud-api" }
+          ]
+        },
+        {
+          "n": 8,
+          "title": "Computer vision",
+          "groups": [
+            { "title": "Computer vision (second skill)", "items": ["YOLO (Ultralytics) training on a custom dataset", "Roboflow labelling", "Data augmentation", "Exporting to ONNX / TFLite", "Running on Raspberry Pi"] },
+            { "title": "Vision-language models", "items": ["Image captioning or extraction with GPT-4o, Gemini or Qwen-VL"] }
+          ],
+          "build": "Project 4: custom object detector (e.g. Indian food items or products) with a live webcam demo, plus a Pi version if time allows",
+          "project": "p4",
+          "links": [
+            { "label": "Ultralytics docs", "url": "https://docs.ultralytics.com/" },
+            { "label": "Roboflow docs", "url": "https://docs.roboflow.com/" },
+            { "label": "OpenCV tutorials", "url": "https://docs.opencv.org/4.x/d9/df8/tutorial_root.html" },
+            { "label": "ONNX Runtime docs", "url": "https://onnxruntime.ai/docs/" },
+            { "label": "Gemini vision docs", "url": "https://ai.google.dev/gemini-api/docs/vision" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Production skills and getting clients",
+      "goal": "Make your projects client-ready and land the first paid job.",
+      "checkpoint": "4 live projects, profiles up, a steady outreach habit, and at least one paying client or a committed pilot.",
+      "explain": [],
+      "checks": ["4 projects live with demo videos", "Profiles up", "50+ messages sent", "First client or pilot"],
+      "weeks": [
+        {
+          "n": 9,
+          "title": "Deployment and monitoring",
+          "groups": [
+            { "title": "Deployment", "items": ["Free hosting (Oracle Cloud, Render, Hugging Face Spaces)", "Docker in production", "HTTPS with Caddy or nginx + Let's Encrypt", "GitHub Actions CI"] },
+            { "title": "Monitoring", "items": ["Logs", "Uptime checks", "LLM tracing (self-hosted Langfuse)"] }
+          ],
+          "build": "Deploy Projects 2 and 3 live with public demo links",
+          "links": [
+            { "label": "DigitalOcean tutorials", "url": "https://www.digitalocean.com/community/tutorials" },
+            { "label": "Hugging Face Spaces docs", "url": "https://huggingface.co/docs/hub/spaces" },
+            { "label": "Caddy docs", "url": "https://caddyserver.com/docs/" },
+            { "label": "Certbot", "url": "https://certbot.eff.org/" },
+            { "label": "GitHub Actions docs", "url": "https://docs.github.com/en/actions" },
+            { "label": "Render docs", "url": "https://render.com/docs" },
+            { "label": "Langfuse docs", "url": "https://langfuse.com/docs" }
+          ]
+        },
+        {
+          "n": 10,
+          "title": "Security, privacy and cost",
+          "groups": [
+            { "title": "Security, privacy and cost", "items": ["API key handling", "Rate limiting", "Prompt-injection defence", "PII redaction", "Client data handling"] },
+            { "title": "Cost control", "items": ["Caching", "Cheaper models for simple steps", "Token budgets", "Local vs cloud model trade-offs"] }
+          ],
+          "build": "Add rate limits and caching to one project; write a one-page \"cost per 1,000 queries\" estimate",
+          "links": [
+            { "label": "OWASP Top 10 for LLMs", "url": "https://genai.owasp.org/llm-top-10/" },
+            { "label": "OWASP API Security Top 10", "url": "https://owasp.org/API-Security/" },
+            { "label": "Microsoft Presidio (PII redaction)", "url": "https://microsoft.github.io/presidio/" },
+            { "label": "OpenAI pricing", "url": "https://openai.com/api/pricing/" },
+            { "label": "Claude prompt caching", "url": "https://docs.claude.com/en/docs/build-with-claude/prompt-caching" }
+          ]
+        },
+        {
+          "n": 11,
+          "title": "Portfolio and profiles",
+          "groups": [
+            { "title": "Portfolio and profiles", "items": ["GitHub READMEs with GIFs", "1-page portfolio site on GitHub Pages", "2-minute demo videos recorded with OBS", "LinkedIn headline + featured projects", "One platform profile (Upwork or Contra) with a narrow offer"] }
+          ],
+          "build": "Profiles live; first 3 LinkedIn build posts",
+          "links": [
+            { "label": "GitHub profile README docs", "url": "https://docs.github.com/en/account-and-profile/setting-up-and-managing-your-github-profile/customizing-your-profile/managing-your-profile-readme" },
+            { "label": "GitHub Pages", "url": "https://pages.github.com/" },
+            { "label": "OBS Studio", "url": "https://obsproject.com/" },
+            { "label": "Upwork help centre", "url": "https://support.upwork.com/" },
+            { "label": "Contra", "url": "https://contra.com/" }
+          ]
+        },
+        {
+          "n": 12,
+          "title": "Selling and outreach",
+          "ship": false,
+          "groups": [
+            { "title": "Selling", "items": ["Writing proposals", "Scoping (fixed price vs hourly)", "Pricing your first jobs", "A simple contract and statement of work", "Milestones", "Getting paid internationally (Wise, Payoneer, PayPal; GST basics later)"] },
+            { "title": "Outreach", "items": ["Personalised cold messages", "Warm network (seniors, alumni, family businesses)", "Agencies"] }
+          ],
+          "build": "Send 50+ tailored messages or proposals; close 1 paid client",
+          "links": [
+            { "label": "YC Startup School", "url": "https://www.startupschool.org/" },
+            { "label": "YC: How to talk to users", "url": "https://www.ycombinator.com/library/6g-how-to-talk-to-users" },
+            { "label": "Upwork help centre (proposals and contracts)", "url": "https://support.upwork.com/" },
+            { "label": "GST portal", "url": "https://www.gst.gov.in/" }
+          ]
+        }
+      ]
+    }
+  ],
+  "courses": [
+    { "label": "DeepLearning.AI short courses", "url": "https://www.deeplearning.ai/short-courses/", "covers": "Prompting, function calling, RAG, agents, evals (1–2 hours each)", "weeks": "3–7" },
+    { "label": "LangChain Academy", "url": "https://academy.langchain.com/", "covers": "LangChain and LangGraph agents", "weeks": "6–7" },
+    { "label": "Hugging Face courses", "url": "https://huggingface.co/learn", "covers": "NLP, LLMs, computer vision, agents", "weeks": "5–8" },
+    { "label": "Full Stack Deep Learning", "url": "https://fullstackdeeplearning.com/", "covers": "Building and shipping AI products to production", "weeks": "9–10" },
+    { "label": "ArjanCodes (YouTube)", "url": "https://www.youtube.com/@ArjanCodes", "covers": "Clean Python and software design", "weeks": "1–2" },
+    { "label": "TechWorld with Nana (YouTube)", "url": "https://www.youtube.com/@TechWorldwithNana", "covers": "Docker, CI/CD, DevOps basics", "weeks": "4, 9" },
+    { "label": "YC Startup School", "url": "https://www.startupschool.org/", "covers": "Talking to customers, pricing, sales", "weeks": "12" }
+  ]
+}

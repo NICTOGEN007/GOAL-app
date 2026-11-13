@@ -1,0 +1,416 @@
+import { Theme, Icons } from "theme.slint";
+import { Store, Nav, MonthCard, ExplainRow } from "store.slint";
+import { Icon, Ring, Reveal, Card, Tap, PillButton, IconButton, Chip, Bar, Label, PageTitle, Stat, TopicItem, IconTile } from "widgets.slint";
+
+component Rating {
+    in property <int> value;
+    in property <color> tone;
+    callback picked(int);
+    property <[string]> names: ["Not yet", "Nearly", "Yes"];
+    height: 34px;
+    width: 174px;
+    Rectangle {
+        border-radius: 17px;
+        background: Theme.surface-3;
+    }
+
+    Rectangle {
+        x: root.value * 58px + 3px;
+        y: 3px;
+        width: 52px;
+        height: 28px;
+        border-radius: 14px;
+        background: root.value == 0 ? Theme.surface : root.value == 1 ? root.tone.with-alpha(0.45) : root.tone;
+        animate x {
+            duration: 300ms;
+            easing: cubic-bezier(0.34, 1.4, 0.64, 1);
+        }
+        animate background { duration: 200ms; }
+    }
+
+    HorizontalLayout {
+        for name[i] in root.names: Rectangle {
+            Text {
+                text: name;
+                font-size: 11.5px;
+                font-weight: 600;
+                color: root.value == i ? (i == 2 ? Theme.on-accent : Theme.text) : Theme.text-3;
+            }
+
+            TouchArea {
+                clicked => {
+                    root.picked(i);
+                }
+            }
+        }
+    }
+}
+
+component MonthBlock {
+    in property <MonthCard> m;
+    in property <float> t: 1;
+    property <color> tone: Theme.month-color(m.n);
+    Card {
+        VerticalLayout {
+            padding: 20px;
+            spacing: 12px;
+            HorizontalLayout {
+                spacing: 14px;
+                VerticalLayout {
+                    spacing: 5px;
+                    Label {
+                        text: "MONTH \{m.n} · \{m.weeks-done}/\{m.weeks-total} WEEKS";
+                        color: root.tone;
+                    }
+
+                    Text {
+                        text: m.title;
+                        font-family: Theme.display;
+                        font-size: 19px;
+                        font-weight: 700;
+                        color: Theme.text;
+                        wrap: word-wrap;
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: start;
+                    horizontal-stretch: 0;
+                    Ring {
+                        size: 50px;
+                        thickness: 5px;
+                        progress: m.progress * root.t;
+                        color: root.tone;
+                        Text {
+                            text: "\{Math.round(m.progress * 100)}";
+                            font-family: Theme.display;
+                            font-size: 15px;
+                            font-weight: 700;
+                            color: Theme.text;
+                        }
+                    }
+                }
+            }
+
+            Text {
+                text: m.checkpoint;
+                font-size: 13.5px;
+                color: Theme.text-2;
+                wrap: word-wrap;
+            }
+
+            VerticalLayout {
+                for e in Store.explains: VerticalLayout {
+                    if e.month == m.n: HorizontalLayout {
+                        padding-top: 7px;
+                        padding-bottom: 7px;
+                        spacing: 10px;
+                        Text {
+                            text: e.text;
+                            vertical-alignment: center;
+                            font-size: 14.5px;
+                            color: Theme.text;
+                            wrap: word-wrap;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 0;
+                            Rating {
+                                value: e.rating;
+                                tone: root.tone;
+                                picked(v) => {
+                                    Store.rate-explain(e.key, v);
+                                }
+                            }
+                        }
+                    }
+                }
+                for c in Store.checks: VerticalLayout {
+                    if c.month == m.n: TopicItem {
+                        text: c.text;
+                        done: c.done;
+                        tone: root.tone;
+                        toggled => {
+                            Store.toggle-check(c.key);
+                        }
+                    }
+                }
+            }
+        }
+    }
+}
+
+export component ProgressPage inherits Rectangle {
+    in property <bool> active;
+    in property <length> top-inset;
+    in property <length> bottom-inset;
+    property <float> t: 0;
+    states [
+        shown when root.active: {
+            t: 1;
+            in {
+                animate t {
+                    duration: 1000ms;
+                    easing: linear;
+                }
+            }
+        }
+    ]
+    Flickable {
+        content-width: root.width;
+        VerticalLayout {
+            width: root.width;
+            padding-left: Theme.pad;
+            padding-right: Theme.pad;
+            padding-top: root.top-inset + 22px;
+            padding-bottom: root.bottom-inset + 124px;
+            spacing: 14px;
+            alignment: start;
+            Reveal {
+                t: root.t;
+                index: 0;
+                HorizontalLayout {
+                    PageTitle {
+                        eyebrow: "THE WHOLE PLAN";
+                        title: "Progress";
+                    }
+
+                    VerticalLayout {
+                        alignment: end;
+                        horizontal-stretch: 0;
+                        IconButton {
+                            icon: Icons.settings;
+                            tint: Theme.text-2;
+                            size: 40px;
+                            tapped => {
+                                Nav.page = 2;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 1;
+                Card {
+                    Rectangle {
+                        border-radius: parent.border-radius;
+                        background: @linear-gradient(135deg, Theme.accent.with-alpha(0.12) 0%, Theme.accent.with-alpha(0) 55%);
+                    }
+
+                    VerticalLayout {
+                        padding: 22px;
+                        spacing: 20px;
+                        HorizontalLayout {
+                            alignment: center;
+                            Ring {
+                                size: 168px;
+                                thickness: 15px;
+                                progress: Store.stats.overall * min(root.t * 1.6, 1);
+                                VerticalLayout {
+                                    alignment: center;
+                                    Text {
+                                        text: "\{Math.round(Store.stats.overall * 100)}%";
+                                        horizontal-alignment: center;
+                                        font-family: Theme.display;
+                                        font-size: 42px;
+                                        font-weight: 700;
+                                        color: Theme.text;
+                                    }
+
+                                    Text {
+                                        text: "of the roadmap";
+                                        horizontal-alignment: center;
+                                        font-size: 12.5px;
+                                        color: Theme.text-3;
+                                    }
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            Stat {
+                                value: Store.stats.hours;
+                                label: "Hours logged";
+                            }
+
+                            Stat {
+                                value: "\{Store.stats.weeks-kept}/\{Store.stats.weeks-total}";
+                                label: "Weeks shipped";
+                            }
+
+                            Stat {
+                                value: "\{Store.stats.topics-done}/\{Store.stats.topics-total}";
+                                label: "Topics";
+                            }
+                        }
+
+                        if Store.stats.finish != "": HorizontalLayout {
+                            spacing: 8px;
+                            alignment: start;
+                            VerticalLayout {
+                                alignment: center;
+                                Icon {
+                                    source: Icons.calendar;
+                                    size: 15px;
+                                    tint: Theme.text-3;
+                                }
+                            }
+
+                            Text {
+                                text: "On current dates you finish " + Store.stats.finish;
+                                font-size: 13px;
+                                color: Theme.text-2;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 2;
+                Card {
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 16px;
+                        Label {
+                            text: "BY THE END YOU WILL HAVE";
+                        }
+
+                        for g in Store.goals: VerticalLayout {
+                            spacing: 8px;
+                            HorizontalLayout {
+                                spacing: 10px;
+                                Text {
+                                    horizontal-stretch: 1;
+                                    text: g.text;
+                                    font-size: 14.5px;
+                                    color: Theme.text;
+                                    wrap: word-wrap;
+                                }
+
+                                Text {
+                                    horizontal-stretch: 0;
+                                    text: g.value;
+                                    horizontal-alignment: right;
+                                    font-size: 14px;
+                                    font-weight: 700;
+                                    color: g.done ? Theme.accent : Theme.text-2;
+                                }
+                            }
+
+                            Bar {
+                                height: 6px;
+                                value: g.progress * min(root.t * 1.6, 1);
+                            }
+                        }
+                    }
+                }
+            }
+
+            for m[i] in Store.months: Reveal {
+                t: root.t;
+                index: i + 3;
+                MonthBlock {
+                    m: m;
+                    t: min(root.t * 1.5, 1);
+                }
+            }
+
+            if Store.profiles.length > 0: Reveal {
+                t: root.t;
+                index: 6;
+                Card {
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-top: 20px;
+                        padding-bottom: 10px;
+                        Label {
+                            text: "PROFILES";
+                        }
+
+                        Rectangle {
+                            height: 6px;
+                        }
+
+                        for p in Store.profiles: TopicItem {
+                            text: p.text;
+                            done: p.done;
+                            toggled => {
+                                Store.toggle-profile(p.key);
+                            }
+                        }
+                    }
+                }
+            }
+            if Store.courses.length > 0: Reveal {
+                t: root.t;
+                index: 7;
+                Card {
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-top: 20px;
+                        padding-bottom: 12px;
+                        Label {
+                            text: "LONGER COURSES";
+                        }
+
+                        Rectangle {
+                            height: 8px;
+                        }
+
+                        for c in Store.courses: Rectangle {
+                            min-height: cl.min-height;
+                            preferred-height: cl.preferred-height;
+                            Tap {
+                                radius: 14px;
+                                clicked => {
+                                    Store.open-url(c.url);
+                                }
+                            }
+
+                            cl := HorizontalLayout {
+                                padding-top: 10px;
+                                padding-bottom: 10px;
+                                padding-left: 4px;
+                                padding-right: 4px;
+                                spacing: 10px;
+                                VerticalLayout {
+                                    spacing: 3px;
+                                    Text {
+                                        text: c.label;
+                                        font-size: 15px;
+                                        font-weight: 600;
+                                        color: Theme.text;
+                                        wrap: word-wrap;
+                                    }
+
+                                    Text {
+                                        text: c.covers;
+                                        font-size: 13px;
+                                        color: Theme.text-2;
+                                        wrap: word-wrap;
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    horizontal-stretch: 0;
+                                    Chip {
+                                        height: 24px;
+                                        text: "Wk " + c.weeks;
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

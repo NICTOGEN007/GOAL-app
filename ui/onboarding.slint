@@ -1,0 +1,213 @@
+import { Theme, Icons } from "theme.slint";
+import { Store, Nav } from "store.slint";
+import { Icon, Reveal, Card, Tap, PillButton, Label, Check } from "widgets.slint";
+
+export component Onboarding inherits Rectangle {
+    in property <bool> open;
+    in property <length> top-inset;
+    in property <length> bottom-inset;
+    property <float> t: 0;
+    property <int> choice: Store.start-default;
+    states [
+        shown when root.open: {
+            t: 1;
+            in {
+                animate t {
+                    duration: 1500ms;
+                    easing: linear;
+                }
+            }
+        }
+    ]
+    Rectangle {
+        background: Theme.bg;
+    }
+
+    Rectangle {
+        width: 560px;
+        height: 560px;
+        x: -180px;
+        y: -260px;
+        background: @radial-gradient(circle, Theme.accent.with-alpha(0.22) 0%, Theme.accent.with-alpha(0) 70%);
+        opacity: min(root.t * 2, 1);
+    }
+
+    Rectangle {
+        width: 480px;
+        height: 480px;
+        x: root.width - 220px;
+        y: root.height - 420px;
+        background: @radial-gradient(circle, Theme.m2.with-alpha(0.16) 0%, Theme.m2.with-alpha(0) 70%);
+        opacity: min(root.t * 2, 1);
+    }
+
+    TouchArea { }
+
+    Flickable {
+        content-width: root.width;
+        VerticalLayout {
+            width: root.width;
+            min-height: root.height;
+            padding-left: 24px;
+            padding-right: 24px;
+            padding-top: root.top-inset + 56px;
+            padding-bottom: root.bottom-inset + 28px;
+            spacing: 14px;
+            alignment: start;
+            Reveal {
+                t: root.t;
+                index: 0;
+                Label {
+                    text: Store.roadmap-subtitle;
+                    color: Theme.accent;
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 1;
+                Text {
+                    text: Store.roadmap-title;
+                    font-family: Theme.display;
+                    font-size: 42px;
+                    font-weight: 700;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 2;
+                Text {
+                    text: Store.overview;
+                    font-size: 16px;
+                    color: Theme.text-2;
+                    wrap: word-wrap;
+                }
+            }
+
+            Rectangle {
+                height: 8px;
+            }
+
+            Reveal {
+                t: root.t;
+                index: 3;
+                VerticalLayout {
+                    spacing: 12px;
+                    for o in Store.outcomes: HorizontalLayout {
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: start;
+                            padding-top: 2px;
+                            Rectangle {
+                                width: 20px;
+                                height: 20px;
+                                border-radius: 10px;
+                                background: Theme.accent.with-alpha(0.16);
+                                Icon {
+                                    source: Icons.check;
+                                    size: 12px;
+                                    tint: Theme.accent;
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: o;
+                            font-size: 15px;
+                            color: Theme.text;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 14px;
+            }
+
+            Reveal {
+                t: root.t;
+                index: 5;
+                Label {
+                    text: "WHEN DOES WEEK 1 START?";
+                }
+            }
+
+            for opt[i] in Store.start-options: Reveal {
+                t: root.t;
+                index: 6 + i;
+                Card {
+                    border-radius: 20px;
+                    background: root.choice == i ? Theme.accent.with-alpha(0.10) : Theme.surface;
+                    border-color: root.choice == i ? Theme.accent.with-alpha(0.6) : Theme.line;
+                    animate background, border-color { duration: 200ms; }
+                    Tap {
+                        radius: 20px;
+                        clicked => {
+                            root.choice = i;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding: 16px;
+                        spacing: 14px;
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: opt.title;
+                                font-size: 16px;
+                                font-weight: 600;
+                                color: Theme.text;
+                            }
+
+                            Text {
+                                text: opt.sub;
+                                font-size: 13px;
+                                color: Theme.text-3;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            horizontal-stretch: 0;
+                            Check {
+                                checked: root.choice == i;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Rectangle {
+                height: 6px;
+            }
+
+            Reveal {
+                t: root.t;
+                index: 8;
+                PillButton {
+                    text: "Start the roadmap";
+                    icon: Icons.arrow-right;
+                    tapped => {
+                        Store.choose-start(root.choice);
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 8;
+                Text {
+                    text: "You can move the start date later in Settings.";
+                    horizontal-alignment: center;
+                    font-size: 12.5px;
+                    color: Theme.text-3;
+                }
+            }
+        }
+    }
+}

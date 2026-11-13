@@ -1,0 +1,46 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'dev.roadmap.tracker'
+    compileSdk 35
+
+    defaultConfig {
+        applicationId 'dev.roadmap.tracker'
+        minSdk 26
+        targetSdk 35
+        versionCode 1
+        versionName '0.1.0'
+    }
+
+    // A local key, created by build-android.sh on first build and not kept in
+    // the repository. Use a properly protected key before publishing anywhere.
+    signingConfigs {
+        local {
+            storeFile file('../local.keystore')
+            storePassword 'roadmap-local'
+            keyAlias 'roadmap'
+            keyPassword 'roadmap-local'
+        }
+    }
+
+    buildTypes {
+        debug {
+            signingConfig signingConfigs.local
+        }
+        release {
+            minifyEnabled false
+            signingConfig signingConfigs.local
+        }
+    }
+
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+
+    lint {
+        checkReleaseBuilds false
+    }
+}

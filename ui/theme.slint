@@ -1,0 +1,95 @@
+import "../assets/fonts/Inter_400Regular.ttf";
+import "../assets/fonts/Inter_500Medium.ttf";
+import "../assets/fonts/Inter_600SemiBold.ttf";
+import "../assets/fonts/Inter_700Bold.ttf";
+import "../assets/fonts/SpaceGrotesk_500Medium.ttf";
+import "../assets/fonts/SpaceGrotesk_700Bold.ttf";
+
+export global Theme {
+    out property <color> bg: #08090d;
+    out property <color> surface: #12141b;
+    out property <color> surface-2: #191c25;
+    out property <color> surface-3: #232733;
+    out property <color> line: #ffffff12;
+    out property <color> line-strong: #ffffff24;
+    out property <color> text: #f3f5f9;
+    out property <color> text-2: #a4acbe;
+    out property <color> text-3: #6a7287;
+    out property <color> accent: #c6f35e;
+    out property <color> on-accent: #0c1004;
+    out property <color> m1: #62c6ff;
+    out property <color> m2: #b79cff;
+    out property <color> m3: #ffb067;
+    out property <color> good: #57e3a0;
+    out property <color> warn: #ffc857;
+    out property <color> bad: #ff6b81;
+    out property <string> display: "Space Grotesk";
+    out property <string> body: "Inter";
+    out property <length> pad: 20px;
+
+    pure public function month-color(month: int) -> color {
+        return Math.mod(month - 1, 3) == 0 ? self.m1 : Math.mod(month - 1, 3) == 1 ? self.m2 : self.m3;
+    }
+    // 0 learn, 1 rest, 2 build, 3 polish
+    pure public function kind-color(kind: int) -> color {
+        return kind == 0 ? self.m1 : kind == 1 ? self.m2 : kind == 2 ? self.accent : self.m3;
+    }
+    // 0 sent, 1 replied, 2 call, 3 won, 4 closed
+    pure public function status-color(status: int) -> color {
+        return status == 0 ? self.text-2 : status == 1 ? self.m1 : status == 2 ? self.m2 : status == 3 ? self.accent : self.text-3;
+    }
+}
+
+export global Icons {
+    out property <image> sun: @image-url("../assets/icons/sun-medium.svg");
+    out property <image> map: @image-url("../assets/icons/map.svg");
+    out property <image> rocket: @image-url("../assets/icons/rocket.svg");
+    out property <image> send: @image-url("../assets/icons/send.svg");
+    out property <image> chart: @image-url("../assets/icons/chart-no-axes-column.svg");
+    out property <image> settings: @image-url("../assets/icons/settings.svg");
+    out property <image> check: @image-url("../assets/icons/check.svg");
+    out property <image> chevron-right: @image-url("../assets/icons/chevron-right.svg");
+    out property <image> chevron-left: @image-url("../assets/icons/chevron-left.svg");
+    out property <image> plus: @image-url("../assets/icons/plus.svg");
+    out property <image> minus: @image-url("../assets/icons/minus.svg");
+    out property <image> close: @image-url("../assets/icons/x.svg");
+    out property <image> flame: @image-url("../assets/icons/flame.svg");
+    out property <image> timer: @image-url("../assets/icons/timer.svg");
+    out property <image> play: @image-url("../assets/icons/play.svg");
+    out property <image> stop: @image-url("../assets/icons/square.svg");
+    out property <image> external: @image-url("../assets/icons/external-link.svg");
+    out property <image> book: @image-url("../assets/icons/book-open.svg");
+    out property <image> hammer: @image-url("../assets/icons/hammer.svg");
+    out property <image> sparkles: @image-url("../assets/icons/sparkles.svg");
+    out property <image> coffee: @image-url("../assets/icons/coffee.svg");
+    out property <image> git: @image-url("../assets/icons/git-branch.svg");
+    out property <image> target: @image-url("../assets/icons/target.svg");
+    out property <image> trophy: @image-url("../assets/icons/trophy.svg");
+    out property <image> clock: @image-url("../assets/icons/clock.svg");
+    out property <image> bell: @image-url("../assets/icons/bell.svg");
+    out property <image> download: @image-url("../assets/icons/download.svg");
+    out property <image> upload: @image-url("../assets/icons/upload.svg");
+    out property <image> trash: @image-url("../assets/icons/trash-2.svg");
+    out property <image> pencil: @image-url("../assets/icons/pencil.svg");
+    out property <image> link: @image-url("../assets/icons/link.svg");
+    out property <image> alert: @image-url("../assets/icons/triangle-alert.svg");
+    out property <image> grad: @image-url("../assets/icons/graduation-cap.svg");
+    out property <image> skip: @image-url("../assets/icons/skip-forward.svg");
+    out property <image> undo: @image-url("../assets/icons/undo-2.svg");
+    out property <image> lock: @image-url("../assets/icons/lock.svg");
+    out property <image> users: @image-url("../assets/icons/users.svg");
+    out property <image> message: @image-url("../assets/icons/message-circle.svg");
+    out property <image> dollar: @image-url("../assets/icons/dollar-sign.svg");
+    out property <image> layers: @image-url("../assets/icons/layers.svg");
+    out property <image> refresh: @image-url("../assets/icons/refresh-cw.svg");
+    out property <image> arrow-right: @image-url("../assets/icons/arrow-right.svg");
+    out property <image> zap: @image-url("../assets/icons/zap.svg");
+    out property <image> list: @image-url("../assets/icons/list-checks.svg");
+    out property <image> info: @image-url("../assets/icons/info.svg");
+    out property <image> calendar: @image-url("../assets/icons/calendar-days.svg");
+    out property <image> calendar-plus: @image-url("../assets/icons/calendar-plus.svg");
+    out property <image> badge: @image-url("../assets/icons/badge-check.svg");
+    out property <image> briefcase: @image-url("../assets/icons/briefcase.svg");
+    out property <image> file: @image-url("../assets/icons/file-text.svg");
+    out property <image> history: @image-url("../assets/icons/history.svg");
+}

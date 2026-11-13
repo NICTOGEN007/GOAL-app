@@ -1,0 +1,20 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Roadmap</string>
+    <string name="widget_name">Roadmap progress</string>
+    <string name="widget_description">This week, today\'s block and your progress.</string>
+    <string name="widget_open">Open the app to set up your roadmap</string>
+    <string name="widget_week">%1$d%% this week</string>
+    <string name="widget_overall">%1$d%% overall</string>
+    <plurals name="widget_streak">
+        <item quantity="one">%1$d week streak</item>
+        <item quantity="other">%1$d week streak</item>
+    </plurals>
+    <string name="channel_daily">Daily reminder</string>
+    <string name="reminder_stale">Open your roadmap to see today\'s block.</string>
+    <string name="no_browser">No app can open this link</string>
+    <string name="no_file_picker">No file picker is available</string>
+    <string name="backup_saved">Backup saved</string>
+    <string name="backup_failed">The backup could not be saved there</string>
+    <string name="import_failed">That file could not be read</string>
+</resources>

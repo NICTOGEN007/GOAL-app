@@ -1,0 +1,483 @@
+import { Theme, Icons } from "theme.slint";
+
+export component Icon inherits Image {
+    in property <length> size: 20px;
+    in property <color> tint: Theme.text;
+    width: size;
+    height: size;
+    colorize: tint;
+    image-fit: contain;
+}
+
+// Circular progress. Children are centred inside it.
+export component Ring {
+    in property <float> progress;
+    in property <length> size: 64px;
+    in property <length> thickness: 6px;
+    in property <brush> color: Theme.accent;
+    in property <color> track: Theme.surface-3;
+    property <float> shown: progress;
+    property <float> r: 50 - (thickness / size) * 50;
+    property <float> p: clamp(shown, 0, 0.9999);
+    property <angle> a: p * 360deg;
+    animate shown {
+        duration: 800ms;
+        easing: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    width: size;
+    height: size;
+    Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: root.track;
+        stroke-width: root.thickness;
+        fill: transparent;
+        MoveTo {
+            x: 50;
+            y: 50 - root.r;
+        }
+
+        ArcTo {
+            x: 50;
+            y: 50 + root.r;
+            radius-x: root.r;
+            radius-y: root.r;
+            sweep: true;
+        }
+
+        ArcTo {
+            x: 50;
+            y: 50 - root.r;
+            radius-x: root.r;
+            radius-y: root.r;
+            sweep: true;
+        }
+    }
+
+    if root.p > 0.002: Path {
+        width: 100%;
+        height: 100%;
+        viewbox-width: 100;
+        viewbox-height: 100;
+        stroke: root.color;
+        stroke-width: root.thickness;
+        stroke-line-cap: round;
+        fill: transparent;
+        MoveTo {
+            x: 50;
+            y: 50 - root.r;
+        }
+
+        ArcTo {
+            x: 50 + root.r * sin(root.a);
+            y: 50 - root.r * cos(root.a);
+            radius-x: root.r;
+            radius-y: root.r;
+            large-arc: root.a > 180deg;
+            sweep: true;
+        }
+    }
+    @children
+}
+
+export component Check {
+    in property <bool> checked;
+    in property <length> size: 24px;
+    in property <color> color: Theme.accent;
+    width: size;
+    height: size;
+    Rectangle {
+        border-radius: root.size * 0.34;
+        border-width: root.checked ? 0px : 1.6px;
+        border-color: Theme.text-3;
+        background: root.checked ? root.color : transparent;
+        animate background { duration: 160ms; }
+    }
+
+    Icon {
+        source: Icons.check;
+        size: root.size * 0.68;
+        tint: Theme.on-accent;
+        opacity: root.checked ? 1 : 0;
+        transform-scale: root.checked ? 1 : 0.2;
+        animate transform-scale {
+            duration: 340ms;
+            easing: cubic-bezier(0.34, 1.7, 0.64, 1);
+        }
+        animate opacity { duration: 120ms; }
+    }
+}
+
+// Fades and lifts its content in as `t` goes 0 -> 1, later for higher `index`.
+export component Reveal {
+    in property <float> t: 1;
+    in property <int> index;
+    property <float> start: min(index, 8) * 0.075;
+    property <float> local: clamp((t - start) / 0.4, 0, 1);
+    property <float> eased: 1 - pow(1 - local, 3);
+    min-height: l.min-height;
+    preferred-height: l.preferred-height;
+    min-width: l.min-width;
+    Rectangle {
+        y: (1 - root.eased) * 26px;
+        opacity: root.eased;
+        l := VerticalLayout {
+            @children
+        }
+    }
+}
+
+export component Card inherits Rectangle {
+    background: Theme.surface;
+    border-radius: 26px;
+    border-width: 1px;
+    border-color: Theme.line;
+}
+
+// Tap target with a gentle press-in. Put it behind other content.
+export component Tap inherits TouchArea {
+    in property <length> radius: 0px;
+    Rectangle {
+        border-radius: root.radius;
+        background: #ffffff;
+        opacity: root.pressed ? 0.06 : 0;
+        animate opacity { duration: 140ms; }
+    }
+}
+
+export component PillButton inherits Rectangle {
+    in property <string> text;
+    in property <image> icon;
+    in property <bool> primary: true;
+    in property <color> tone: Theme.accent;
+    in property <color> on-tone: Theme.on-accent;
+    in property <bool> enabled: true;
+    in property <bool> compact: false;
+    callback tapped();
+    height: compact ? 40px : 52px;
+    border-radius: self.height / 2;
+    background: primary ? tone : Theme.surface-3;
+    opacity: enabled ? 1 : 0.4;
+    transform-scale: ta.pressed ? 0.95 : 1;
+    animate transform-scale {
+        duration: 160ms;
+        easing: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    animate background { duration: 200ms; }
+    ta := TouchArea {
+        enabled: root.enabled;
+        clicked => {
+            root.tapped();
+        }
+    }
+
+    HorizontalLayout {
+        alignment: center;
+        spacing: 8px;
+        padding-left: root.compact ? 14px : 20px;
+        padding-right: root.compact ? 14px : 20px;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                size: root.compact ? 16px : 18px;
+                tint: root.primary ? root.on-tone : Theme.text;
+            }
+        }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            font-size: root.compact ? 13.5px : 15.5px;
+            font-weight: 600;
+            color: root.primary ? root.on-tone : Theme.text;
+        }
+    }
+}
+
+export component IconButton inherits Rectangle {
+    in property <image> icon;
+    in property <color> tint: Theme.text;
+    in property <length> size: 44px;
+    in property <bool> filled: true;
+    callback tapped();
+    width: size;
+    height: size;
+    border-radius: size / 2;
+    background: filled ? Theme.surface-2 : transparent;
+    border-width: filled ? 1px : 0px;
+    border-color: Theme.line;
+    transform-scale: ta.pressed ? 0.9 : 1;
+    animate transform-scale {
+        duration: 160ms;
+        easing: cubic-bezier(0.34, 1.56, 0.64, 1);
+    }
+    ta := TouchArea {
+        clicked => {
+            root.tapped();
+        }
+    }
+
+    Icon {
+        source: root.icon;
+        size: root.size * 0.45;
+        tint: root.tint;
+    }
+}
+
+export component Chip inherits Rectangle {
+    in property <string> text;
+    in property <color> tone: Theme.text-2;
+    in property <bool> selected: false;
+    in property <bool> tappable: false;
+    in property <image> icon;
+    callback tapped();
+    height: 28px;
+    border-radius: 14px;
+    background: selected ? tone : tone.with-alpha(0.13);
+    horizontal-stretch: 0;
+    animate background { duration: 180ms; }
+    max-width: chip-row.preferred-width;
+    if tappable: TouchArea {
+        clicked => {
+            root.tapped();
+        }
+    }
+    chip-row := HorizontalLayout {
+        padding-left: 11px;
+        padding-right: 11px;
+        spacing: 5px;
+        if root.icon.width > 0: VerticalLayout {
+            alignment: center;
+            Icon {
+                source: root.icon;
+                size: 13px;
+                tint: root.selected ? Theme.on-accent : root.tone;
+            }
+        }
+        Text {
+            text: root.text;
+            vertical-alignment: center;
+            font-size: 12px;
+            font-weight: 600;
+            color: root.selected ? Theme.on-accent : root.tone;
+        }
+    }
+}
+
+export component Bar inherits Rectangle {
+    in property <float> value;
+    in property <brush> fill: Theme.accent;
+    property <float> shown: value;
+    animate shown {
+        duration: 700ms;
+        easing: cubic-bezier(0.22, 1, 0.36, 1);
+    }
+    height: 8px;
+    border-radius: self.height / 2;
+    background: Theme.surface-3;
+    Rectangle {
+        x: 0;
+        width: max(parent.width * clamp(root.shown, 0, 1), root.shown > 0.001 ? parent.height : 0px);
+        border-radius: parent.height / 2;
+        background: root.fill;
+    }
+}
+
+export component Toggle {
+    in property <bool> on;
+    callback toggled();
+    width: 54px;
+    height: 32px;
+    Rectangle {
+        border-radius: 16px;
+        background: root.on ? Theme.accent : Theme.surface-3;
+        animate background { duration: 220ms; }
+    }
+
+    Rectangle {
+        width: 24px;
+        height: 24px;
+        border-radius: 12px;
+        y: 4px;
+        x: root.on ? 26px : 4px;
+        background: root.on ? Theme.on-accent : Theme.text-2;
+        animate x {
+            duration: 300ms;
+            easing: cubic-bezier(0.34, 1.5, 0.64, 1);
+        }
+        animate background { duration: 220ms; }
+    }
+
+    TouchArea {
+        clicked => {
+            root.toggled();
+        }
+    }
+}
+
+export component Label inherits Text {
+    font-size: 11.5px;
+    font-weight: 700;
+    letter-spacing: 1.3px;
+    color: Theme.text-3;
+}
+
+export component Field inherits Rectangle {
+    in-out property <string> text <=> input.text;
+    in property <string> placeholder;
+    in property <bool> multiline: false;
+    callback accepted(string);
+    height: multiline ? 120px : 52px;
+    border-radius: 16px;
+    background: Theme.surface-2;
+    border-width: 1px;
+    border-color: input.has-focus ? Theme.accent : Theme.line;
+    animate border-color { duration: 160ms; }
+    Text {
+        x: 16px;
+        y: root.multiline ? 14px : 0px;
+        width: parent.width - 32px;
+        height: root.multiline ? self.preferred-height : parent.height;
+        text: root.placeholder;
+        visible: input.text == "";
+        color: Theme.text-3;
+        vertical-alignment: center;
+        font-size: 15px;
+        overflow: elide;
+    }
+
+    input := TextInput {
+        x: 16px;
+        y: root.multiline ? 14px : 0px;
+        width: parent.width - 32px;
+        height: root.multiline ? parent.height - 28px : parent.height;
+        vertical-alignment: root.multiline ? top : center;
+        single-line: !root.multiline;
+        wrap: root.multiline ? word-wrap : no-wrap;
+        font-size: 15px;
+        color: Theme.text;
+        selection-background-color: Theme.accent.with-alpha(0.35);
+        selection-foreground-color: Theme.text;
+        accepted => {
+            root.accepted(self.text);
+        }
+    }
+
+    public function grab() {
+        input.focus();
+    }
+    public function release() {
+        input.clear-focus();
+    }
+}
+
+// Page header used by the tab screens.
+export component PageTitle {
+    in property <string> eyebrow;
+    in property <string> title;
+    in property <string> sub;
+    in property <color> tone: Theme.text-3;
+    VerticalLayout {
+        spacing: 4px;
+        if root.eyebrow != "": Label {
+            text: root.eyebrow;
+            color: root.tone;
+        }
+        Text {
+            text: root.title;
+            font-family: Theme.display;
+            font-size: 32px;
+            font-weight: 700;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        if root.sub != "": Text {
+            text: root.sub;
+            font-size: 14px;
+            color: Theme.text-2;
+            wrap: word-wrap;
+        }
+    }
+}
+
+// Rounded square holding an icon.
+export component IconTile inherits Rectangle {
+    in property <image> icon;
+    in property <color> tone: Theme.accent;
+    in property <length> size: 44px;
+    width: size;
+    height: size;
+    border-radius: size * 0.32;
+    background: tone.with-alpha(0.14);
+    Icon {
+        source: root.icon;
+        size: root.size * 0.5;
+        tint: root.tone;
+    }
+}
+
+// One checkable line of a topic list.
+export component TopicItem {
+    in property <string> text;
+    in property <bool> done;
+    in property <color> tone: Theme.accent;
+    callback toggled();
+    min-height: max(48px, lay.min-height);
+    preferred-height: max(48px, lay.preferred-height);
+    Tap {
+        radius: 12px;
+        clicked => {
+            root.toggled();
+        }
+    }
+
+    lay := HorizontalLayout {
+        spacing: 14px;
+        padding-top: 11px;
+        padding-bottom: 11px;
+        padding-left: 4px;
+        padding-right: 4px;
+        VerticalLayout {
+            alignment: center;
+            Check {
+                checked: root.done;
+                color: root.tone;
+            }
+        }
+
+        Text {
+            text: root.text;
+            wrap: word-wrap;
+            vertical-alignment: center;
+            font-size: 15px;
+            color: root.done ? Theme.text-3 : Theme.text;
+            animate color { duration: 200ms; }
+        }
+    }
+}
+
+// Small "label: value" block used in stat rows.
+export component Stat {
+    in property <string> value;
+    in property <string> label;
+    in property <color> tone: Theme.text;
+    VerticalLayout {
+        spacing: 2px;
+        Text {
+            text: root.value;
+            font-family: Theme.display;
+            font-size: 22px;
+            font-weight: 700;
+            color: root.tone;
+        }
+
+        Text {
+            text: root.label;
+            font-size: 12px;
+            color: Theme.text-3;
+        }
+    }
+}

@@ -1,0 +1,18 @@
+# Rust
+/target/
+
+# Android build output
+/android/.gradle/
+/android/build/
+/android/app/build/
+/android/local.properties
+# Native library copied in by build-android.sh
+/android/app/src/main/jniLibs/
+# Signing key: created locally, never committed
+/android/*.keystore
+/android/*.jks
+
+# Packaged output
+/dist/
+
+.DS_Store
