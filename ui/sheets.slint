@@ -193,14 +193,15 @@ export component Sheets inherits Rectangle {
         open: Nav.sheet == 2;
         bottom-inset: root.bottom-inset;
         keyboard: root.keyboard;
-        title: "Log a message";
+        title: Store.outreach-vm.log-label;
         dismiss => {
             who.release();
             what.release();
+            due.release();
             Nav.sheet = 0;
         }
         who := Field {
-            placeholder: "Who did you message?";
+            placeholder: Store.outreach-vm.who;
             accepted => {
                 self.release();
             }
@@ -232,17 +233,26 @@ export component Sheets inherits Rectangle {
             }
         }
 
+        due := Field {
+            placeholder: "Deadline (optional): 4 Dec or 2026-12-04";
+            accepted => {
+                self.release();
+            }
+        }
+
         PillButton {
             text: "Add to the count";
             icon: Icons.send;
             tone: Theme.m3;
             enabled: who.text != "";
             tapped => {
-                Store.add-outreach(who.text, Store.channels[root.channel], what.text);
+                Store.add-outreach(who.text, Store.channels[root.channel], what.text, due.text);
                 who.text = "";
                 what.text = "";
+                due.text = "";
                 who.release();
                 what.release();
+                due.release();
                 Nav.sheet = 0;
             }
         }
@@ -257,7 +267,7 @@ export component Sheets inherits Rectangle {
             Nav.sheet = 0;
         }
         Text {
-            text: root.editing.channel + " · " + root.editing.date + (root.editing.note != "" ? "\n" + root.editing.note : "");
+            text: root.editing.channel + " · " + root.editing.date + (root.editing.due != "" ? " · " + root.editing.due : "") + (root.editing.note != "" ? "\n" + root.editing.note : "");
             font-size: 14px;
             color: Theme.text-2;
             wrap: word-wrap;
@@ -308,6 +318,15 @@ export component Sheets inherits Rectangle {
             }
         }
 
+        PillButton {
+            primary: false;
+            text: root.editing.due != "" ? "Change deadline" : "Add a deadline";
+            icon: Icons.calendar;
+            tapped => {
+                Nav.ask-text(3, root.editing.id, "Deadline", "4 Dec or 2026-12-04", "");
+            }
+        }
+
         HorizontalLayout {
             spacing: 10px;
             PillButton {
@@ -319,6 +338,7 @@ export component Sheets inherits Rectangle {
                     Nav.sheet = 0;
                 }
             }
+
 
             PillButton {
                 horizontal-stretch: 1;
@@ -352,9 +372,9 @@ export component Sheets inherits Rectangle {
 
         HorizontalLayout {
             spacing: 10px;
-            if Nav.input-kind == 0 && Nav.input-value != "": PillButton {
+            if (Nav.input-kind == 0 && Nav.input-value != "") || Nav.input-kind == 3: PillButton {
                 primary: false;
-                text: "Remove";
+                text: Nav.input-kind == 3 ? "Clear" : "Remove";
                 icon: Icons.trash;
                 tapped => {
                     root.submit("");
@@ -414,6 +434,8 @@ export component Sheets inherits Rectangle {
             Store.set-ship(Nav.input-week, text);
         } else if (Nav.input-kind == 1) {
             Store.set-note(Nav.input-week, text);
+        } else if (Nav.input-kind == 3) {
+            Store.set-outreach-deadline(Nav.input-week, text);
         } else {
             Store.set-github-user(text);
         }

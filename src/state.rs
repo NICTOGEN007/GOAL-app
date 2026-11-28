@@ -1,11 +1,11 @@
 //! Everything the user has done, plus loading and saving it.
 
-use chrono::NaiveDate;
+use chrono::{Datelike, NaiveDate};
 use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
-use crate::roadmap::Roadmap;
+use crate::roadmap::{builtins, Roadmap};
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
 #[serde(rename_all = "lowercase")]
@@ -14,6 +14,8 @@ pub enum OffKind {
     Exam,
     /// Extra week spent on the same plan week.
     Catchup,
+    /// The roadmap was set aside while another one was active.
+    Paused,
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default, PartialEq)]
@@ -33,9 +35,55 @@ pub struct Outreach {
     /// 0 sent, 1 replied, 2 call booked, 3 won, 4 no / closed.
     pub status: u8,
     pub date: Option<NaiveDate>,
+    /// When the application or reply is due, if there is a date.
+    pub deadline: Option<NaiveDate>,
 }
 
-pub const OUTREACH_STATUSES: [&str; 5] = ["Sent", "Replied", "Call", "Won", "Closed"];
+/// Reads a deadline typed by hand: `2026-12-04`, `4 Dec`, `Dec 4`, `4 December 2026`.
+/// Without a year it is the next time that day comes round (today counts).
+/// Blank input means no deadline.
+pub fn parse_deadline(text: &str, today: NaiveDate) -> Result<Option<NaiveDate>, String> {
+    let text = text.trim();
+    if text.is_empty() {
+        return Ok(None);
+    }
+    if let Ok(date) = NaiveDate::parse_from_str(text, "%Y-%m-%d") {
+        return Ok(Some(date));
+    }
+    const MONTHS: [&str; 12] =
+        ["january", "february", "march", "april", "may", "june", "july", "august", "september", "october", "november", "december"];
+    let bad = || format!("Could not read \"{text}\" as a date");
+    let (mut day, mut month, mut year) = (None, None, None);
+    for word in text.split(|c: char| c.is_whitespace() || c == ',').filter(|w| !w.is_empty()) {
+        let word = word.to_lowercase();
+        let word = word.trim_end_matches('.');
+        if word.starts_with(|c: char| c.is_ascii_digit()) {
+            // "4", "4th", "2026"
+            let digits = word.trim_end_matches(|c: char| c.is_ascii_alphabetic());
+            match digits.parse::<i32>() {
+                Ok(n) if (1..=31).contains(&n) && day.is_none() => day = Some(n as u32),
+                Ok(n) if (2000..=2100).contains(&n) && year.is_none() => year = Some(n),
+                _ => return Err(bad()),
+            }
+        } else if word.len() >= 3 && month.is_none() {
+            month = MONTHS.iter().position(|m| m.starts_with(word)).map(|i| i as u32 + 1);
+            if month.is_none() {
+                return Err(bad());
+            }
+        } else {
+            return Err(bad());
+        }
+    }
+    let (Some(day), Some(month)) = (day, month) else { return Err(bad()) };
+    if let Some(year) = year {
+        return NaiveDate::from_ymd_opt(year, month, day).map(Some).ok_or_else(|| format!("\"{text}\" is not a real date"));
+    }
+    (today.year()..today.year() + 5)
+        .filter_map(|y| NaiveDate::from_ymd_opt(y, month, day))
+        .find(|d| *d >= today)
+        .map(Some)
+        .ok_or_else(|| format!("\"{text}\" is not a real date"))
+}
 
 #[derive(Serialize, Deserialize, Clone, Debug, PartialEq)]
 pub struct TimeEntry {
@@ -69,6 +117,8 @@ pub struct State {
     pub off_weeks: BTreeMap<i64, OffKind>,
     /// Exam mode is on since this calendar week.
     pub exam_since: Option<i64>,
+    /// Set while another roadmap is active: the calendar week this one was set aside.
+    pub paused_since: Option<i64>,
     /// Week numbers pushed to the end of the plan.
     pub deferred: Vec<u32>,
     pub topics: BTreeMap<String, NaiveDate>,
@@ -92,6 +142,37 @@ pub struct State {
 impl State {
     pub fn fresh(roadmap: &Roadmap) -> State {
         State { version: 1, roadmap_id: roadmap.id.clone(), next_outreach_id: 1, ..State::default() }
+    }
+
+    /// Calendar week (counted from `start`) that `date` falls in.
+    pub fn cal_index(&self, date: NaiveDate) -> Option<i64> {
+        let start = self.start?;
+        Some((date - start).num_days().div_euclid(7))
+    }
+
+    /// Whether the plan has begun, so setting it aside costs weeks.
+    pub fn is_running(&self, today: NaiveDate) -> bool {
+        self.start.is_some_and(|s| today >= s)
+    }
+
+    /// This state as it is when put aside on `today`. Exam mode already
+    /// covers the time away, so only a plain run needs a mark.
+    pub fn paused(&self, today: NaiveDate) -> State {
+        let mut st = self.clone();
+        if st.is_running(today) && st.exam_since.is_none() {
+            st.paused_since = st.cal_index(today);
+        }
+        st
+    }
+
+    /// This state as it is when picked up again on `today`: the weeks away
+    /// are recorded as paused, so the plan continues where it stopped.
+    pub fn resumed(&self, today: NaiveDate) -> State {
+        let mut st = self.clone();
+        if let (Some(since), Some(cal)) = (st.paused_since.take(), st.cal_index(today)) {
+            crate::plan::close_pause(&mut st, since, cal.max(0), OffKind::Paused);
+        }
+        st
     }
 
     pub fn minutes_on(&self, date: NaiveDate) -> u32 {
@@ -172,17 +253,71 @@ impl Storage {
         self.dir.join("roadmap.json")
     }
 
-    fn archive_path(&self, roadmap_id: &str) -> PathBuf {
-        let safe: String = roadmap_id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect();
-        self.dir.join(format!("state-{safe}.json"))
+    fn safe_id(roadmap_id: &str) -> String {
+        roadmap_id.chars().map(|c| if c.is_ascii_alphanumeric() || c == '-' { c } else { '_' }).collect()
     }
 
-    /// The custom roadmap if one was loaded, otherwise the bundled one.
+    fn archive_path(&self, roadmap_id: &str) -> PathBuf {
+        self.dir.join(format!("state-{}.json", Self::safe_id(roadmap_id)))
+    }
+
+    fn library_dir(&self) -> PathBuf {
+        self.dir.join("roadmaps")
+    }
+
+    /// The roadmap that was last switched to. Built-in ones come from the
+    /// app itself, so an app update refreshes them; others from the saved copy.
     pub fn load_roadmap(&self) -> Roadmap {
-        std::fs::read_to_string(self.roadmap_path())
+        let saved = std::fs::read_to_string(self.roadmap_path()).ok().and_then(|s| Roadmap::parse(&s).ok());
+        match saved {
+            Some(rm) => builtins().into_iter().find(|b| b.id == rm.id).unwrap_or(rm),
+            None => Roadmap::default_roadmap(),
+        }
+    }
+
+    /// Keeps a roadmap that is not built in, so it stays in the list after switching away.
+    fn remember(&self, rm: &Roadmap, json: &str) {
+        if builtins().iter().any(|b| b.id == rm.id) {
+            return;
+        }
+        let _ = std::fs::create_dir_all(self.library_dir());
+        let _ = write_atomic(&self.library_dir().join(format!("{}.json", Self::safe_id(&rm.id))), json);
+    }
+
+    /// Adds the roadmap in use to the library if it came from an import made
+    /// before the library existed.
+    pub fn migrate_library(&self) {
+        let Ok(json) = std::fs::read_to_string(self.roadmap_path()) else { return };
+        if let Ok(rm) = Roadmap::parse(&json) {
+            if !self.library_dir().join(format!("{}.json", Self::safe_id(&rm.id))).exists() {
+                self.remember(&rm, &json);
+            }
+        }
+    }
+
+    /// Built-in roadmaps followed by imported ones, each id once.
+    pub fn library(&self) -> Vec<Roadmap> {
+        let mut all = builtins();
+        let mut files: Vec<PathBuf> = std::fs::read_dir(self.library_dir())
+            .map(|rd| rd.filter_map(|e| e.ok()).map(|e| e.path()).filter(|p| p.extension().is_some_and(|x| x == "json")).collect())
+            .unwrap_or_default();
+        files.sort();
+        for path in files {
+            if let Some(rm) = std::fs::read_to_string(&path).ok().and_then(|s| Roadmap::parse(&s).ok()) {
+                if !all.iter().any(|r| r.id == rm.id) {
+                    all.push(rm);
+                }
+            }
+        }
+        all
+    }
+
+    /// Progress saved for a roadmap that is not the active one.
+    pub fn archived_state(&self, roadmap_id: &str) -> Option<State> {
+        std::fs::read_to_string(self.archive_path(roadmap_id))
             .ok()
-            .and_then(|s| Roadmap::parse(&s).ok())
-            .unwrap_or_else(Roadmap::default_roadmap)
+            .and_then(|s| serde_json::from_str::<State>(&s).ok())
+            .filter(|s| s.roadmap_id == roadmap_id)
     }
 
     pub fn load_state(&self, roadmap: &Roadmap) -> State {
@@ -197,20 +332,23 @@ impl Storage {
         write_atomic(&self.state_path(), &serde_json::to_string(state).unwrap_or_default())
     }
 
-    /// Switches to another roadmap. Progress on the current one is kept and
-    /// restored if that roadmap is loaded again later.
-    pub fn switch_roadmap(&self, current: &State, new_json: &str) -> Result<(Roadmap, State), String> {
+    /// Switches to a roadmap from the library.
+    pub fn switch_to(&self, current: &State, id: &str, today: NaiveDate) -> Result<(Roadmap, State), String> {
+        let rm = self.library().into_iter().find(|r| r.id == id).ok_or("That roadmap is not in the list any more")?;
+        self.switch_roadmap(current, &serde_json::to_string(&rm).unwrap_or_default(), today)
+    }
+
+    /// Switches to another roadmap. The current one is set aside from `today`
+    /// and, when loaded again, carries on from the week it stopped at.
+    pub fn switch_roadmap(&self, current: &State, new_json: &str, today: NaiveDate) -> Result<(Roadmap, State), String> {
         let rm = Roadmap::parse(new_json)?;
         if !current.roadmap_id.is_empty() {
-            write_atomic(&self.archive_path(&current.roadmap_id), &serde_json::to_string(current).unwrap_or_default())
+            write_atomic(&self.archive_path(&current.roadmap_id), &serde_json::to_string(&current.paused(today)).unwrap_or_default())
                 .map_err(|e| e.to_string())?;
         }
+        self.remember(&rm, new_json);
         write_atomic(&self.roadmap_path(), new_json).map_err(|e| e.to_string())?;
-        let state = std::fs::read_to_string(self.archive_path(&rm.id))
-            .ok()
-            .and_then(|s| serde_json::from_str::<State>(&s).ok())
-            .filter(|s| s.roadmap_id == rm.id)
-            .unwrap_or_else(|| State::fresh(&rm));
+        let state = self.archived_state(&rm.id).map(|s| s.resumed(today)).unwrap_or_else(|| State::fresh(&rm));
         self.save_state(&state).map_err(|e| e.to_string())?;
         Ok((rm, state))
     }
@@ -343,14 +481,169 @@ mod tests {
         store.save_state(&st).unwrap();
 
         let other = r#"{"id":"other","title":"Other","months":[{"title":"M","weeks":[{"n":1,"title":"One"}]}]}"#;
-        let (rm2, st2) = store.switch_roadmap(&st, other).unwrap();
+        let (rm2, st2) = store.switch_roadmap(&st, other, d(2026, 11, 10)).unwrap();
         assert_eq!(rm2.id, "other");
         assert!(!st2.client_won);
         assert_eq!(store.load_roadmap().id, "other");
 
-        let (rm3, st3) = store.switch_roadmap(&st2, crate::roadmap::DEFAULT_ROADMAP).unwrap();
+        let (rm3, st3) = store.switch_roadmap(&st2, crate::roadmap::DEFAULT_ROADMAP, d(2026, 11, 10)).unwrap();
         assert_eq!(rm3.id, rm.id);
         assert!(st3.client_won);
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    fn ship(url: &str) -> Ship {
+        Ship { url: url.into(), date: None }
+    }
+
+    #[test]
+    fn state_files_from_before_this_version_still_load() {
+        let old = r#"{"version":1,"roadmap_id":"ai-freelancing-m1-3","start":"2026-11-09","off_weeks":{"2":"exam"},
+            "outreach":[{"id":1,"name":"Acme","channel":"Email","note":"","status":0,"date":"2026-11-12"}],
+            "next_outreach_id":2,"settings":{"reminders":true}}"#;
+        let st: State = serde_json::from_str(old).unwrap();
+        assert_eq!(st.paused_since, None);
+        assert_eq!(st.outreach[0].deadline, None);
+        assert_eq!(st.off_weeks.get(&2), Some(&OffKind::Exam));
+        assert!(st.settings.reminders);
+    }
+
+    #[test]
+    fn deadline_round_trips() {
+        let rm = Roadmap::default_roadmap();
+        let store = Storage::new(temp_dir("deadline"));
+        let mut st = store.load_state(&rm);
+        st.outreach.push(Outreach { id: 1, name: "Google".into(), deadline: Some(d(2026, 12, 4)), ..Outreach::default() });
+        st.outreach.push(Outreach { id: 2, name: "Other".into(), ..Outreach::default() });
+        store.save_state(&st).unwrap();
+        let back = store.load_state(&rm);
+        assert_eq!(back.outreach[0].deadline, Some(d(2026, 12, 4)));
+        assert_eq!(back.outreach[1].deadline, None);
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn deadlines_are_read_in_the_forms_people_type() {
+        let today = d(2026, 11, 30);
+        assert_eq!(parse_deadline("2026-12-04", today), Ok(Some(d(2026, 12, 4))));
+        assert_eq!(parse_deadline("4 Dec", today), Ok(Some(d(2026, 12, 4))));
+        assert_eq!(parse_deadline("4 dec", today), Ok(Some(d(2026, 12, 4))));
+        assert_eq!(parse_deadline("Dec 4", today), Ok(Some(d(2026, 12, 4))));
+        assert_eq!(parse_deadline("4th December", today), Ok(Some(d(2026, 12, 4))));
+        assert_eq!(parse_deadline("4 Dec 2027", today), Ok(Some(d(2027, 12, 4))));
+        assert_eq!(parse_deadline("30 Aug", today), Ok(Some(d(2027, 8, 30))));
+        // Today still counts, yesterday's date means next year.
+        assert_eq!(parse_deadline("30 Nov", today), Ok(Some(today)));
+        assert_eq!(parse_deadline("29 Nov", today), Ok(Some(d(2027, 11, 29))));
+        // 29 Feb is found in the next leap year.
+        assert_eq!(parse_deadline("29 Feb", today), Ok(Some(d(2028, 2, 29))));
+        assert_eq!(parse_deadline("   ", today), Ok(None));
+        for bad in ["soon", "31 Feb 2027", "Dec", "4", "13/13", "4 Dec 5 Jan", "0 Dec"] {
+            assert!(parse_deadline(bad, today).is_err(), "{bad} should not parse");
+        }
+    }
+
+    #[test]
+    fn leaving_a_roadmap_pauses_it_and_it_resumes_on_the_same_week() {
+        let free = Roadmap::default_roadmap();
+        let store = Storage::new(temp_dir("pause"));
+        let mut st = store.load_state(&free);
+        st.start = Some(d(2026, 11, 30));
+        st.ships.insert(1, ship("https://github.com/me/r"));
+        store.save_state(&st).unwrap();
+
+        // Plan week 2 on Wed 9 Dec.
+        let left = d(2026, 12, 9);
+        let before = crate::plan::Plan::new(&free, &st, left);
+        assert_eq!(before.focus_week().unwrap().week.n, 2);
+        assert_eq!(before.streak(), 1);
+        let behind_before = before.behind_weeks();
+
+        let (rm, intern) = store.switch_to(&st, "summer-internship-2027", left).unwrap();
+        assert_eq!(rm.id, "summer-internship-2027");
+        assert_eq!(intern.start, None, "the other roadmap starts fresh");
+        assert_eq!(store.load_roadmap().id, "summer-internship-2027");
+        assert_eq!(store.archived_state(&free.id).unwrap().paused_since, Some(1));
+
+        // Five weeks later, back to the first one.
+        let back = d(2027, 1, 13);
+        let (rm, resumed) = store.switch_to(&intern, &free.id, back).unwrap();
+        assert_eq!(rm.id, free.id);
+        assert_eq!(resumed.paused_since, None);
+        assert_eq!(resumed.off_weeks.len(), 5);
+        assert!(resumed.off_weeks.values().all(|k| *k == OffKind::Paused));
+        assert_eq!(resumed.off_weeks.keys().copied().collect::<Vec<_>>(), vec![1, 2, 3, 4, 5]);
+        assert_eq!(resumed.ships.len(), 1);
+
+        let after = crate::plan::Plan::new(&free, &resumed, back);
+        assert_eq!(after.phase(), crate::plan::Phase::Active { slot: 1, extended: false });
+        assert_eq!(after.focus_week().unwrap().week.n, 2);
+        assert_eq!(after.streak(), 1, "the weeks away do not break the streak");
+        assert_eq!(after.behind_weeks(), behind_before);
+        // The plan ends 5 weeks later than the 21 Feb it would have.
+        assert_eq!(after.finish_date(), Some(d(2027, 3, 28)));
+        // The internship plan was saved while it was away, with no weeks lost.
+        assert_eq!(store.archived_state("summer-internship-2027").unwrap().paused_since, None);
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn pausing_costs_nothing_before_the_start_or_in_exam_mode() {
+        let rm = Roadmap::default_roadmap();
+        let mut st = State::fresh(&rm);
+        assert_eq!(st.paused(d(2026, 12, 1)).paused_since, None, "no start date yet");
+        st.start = Some(d(2026, 12, 7));
+        assert_eq!(st.paused(d(2026, 12, 1)).paused_since, None, "start date is in the future");
+        assert_eq!(st.paused(d(2026, 12, 7)).paused_since, Some(0));
+        st.exam_since = Some(0);
+        assert_eq!(st.paused(d(2026, 12, 14)).paused_since, None, "exam mode already covers the time away");
+        // Coming back the same day changes nothing.
+        let mut same = State::fresh(&rm);
+        same.start = Some(d(2026, 12, 7));
+        let round = same.paused(d(2026, 12, 9)).resumed(d(2026, 12, 9));
+        assert!(round.off_weeks.is_empty() && round.paused_since.is_none());
+    }
+
+    #[test]
+    fn imported_roadmaps_join_the_library() {
+        let free = Roadmap::default_roadmap();
+        let store = Storage::new(temp_dir("library"));
+        let ids = |s: &Storage| s.library().into_iter().map(|r| r.id).collect::<Vec<_>>();
+        assert_eq!(ids(&store), ["ai-freelancing-m1-3", "summer-internship-2027"]);
+
+        let other = r#"{"id":"my own/plan","title":"Mine","months":[{"title":"M","weeks":[{"n":1,"title":"One"}]}]}"#;
+        let st = store.load_state(&free);
+        let (_, st2) = store.switch_roadmap(&st, other, d(2026, 12, 1)).unwrap();
+        assert_eq!(ids(&store), ["ai-freelancing-m1-3", "summer-internship-2027", "my own/plan"]);
+        assert!(store.dir().join("roadmaps").join("my_own_plan.json").exists());
+
+        // Switching away keeps it in the list, and a built-in id is never duplicated.
+        store.switch_to(&st2, "summer-internship-2027", d(2026, 12, 1)).unwrap();
+        assert_eq!(ids(&store).len(), 3);
+        store.switch_roadmap(&State::fresh(&free), crate::roadmap::DEFAULT_ROADMAP, d(2026, 12, 1)).unwrap();
+        assert_eq!(ids(&store).len(), 3);
+        assert!(store.switch_to(&st2, "nothing", d(2026, 12, 1)).is_err());
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn a_custom_roadmap_from_before_the_library_is_migrated() {
+        let store = Storage::new(temp_dir("migrate"));
+        let other = r#"{"id":"custom","title":"Custom","months":[{"weeks":[{"n":1}]}]}"#;
+        std::fs::write(store.dir().join("roadmap.json"), other).unwrap();
+        assert_eq!(store.library().len(), 2);
+        store.migrate_library();
+        assert!(store.library().iter().any(|r| r.id == "custom"));
+        assert_eq!(store.load_roadmap().id, "custom");
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn built_in_roadmaps_always_come_from_the_app() {
+        let store = Storage::new(temp_dir("fresh-builtin"));
+        // A saved copy of a built-in (say from an older app version) is ignored.
+        std::fs::write(store.dir().join("roadmap.json"), r#"{"id":"summer-internship-2027","title":"Old copy","months":[{"weeks":[{"n":1}]}]}"#).unwrap();
+        assert_eq!(store.load_roadmap().weeks().len(), 20);
         let _ = std::fs::remove_dir_all(store.dir());
     }
 }

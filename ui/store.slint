@@ -42,6 +42,7 @@ export struct TodayVM {
     finish-label: string,
     push-hint: string,
     push-hint-url: string,
+    due-hint: string,
 }
 
 export struct TopicRow {
@@ -140,6 +141,9 @@ export struct OutreachRow {
     note: string,
     status: int,
     date: string,
+    // "Due 4 Dec", or empty
+    due: string,
+    due-soon: bool,
 }
 
 export struct OutreachVM {
@@ -156,6 +160,19 @@ export struct OutreachVM {
     this-week: int,
     client: bool,
     client-manual: bool,
+    eyebrow: string,
+    title: string,
+    unit-label: string,
+    list-label: string,
+    goal-title: string,
+    goal-text: string,
+    note-title: string,
+    log-label: string,
+    who: string,
+    empty-text: string,
+    stat-replied: string,
+    stat-calls: string,
+    stat-won: string,
 }
 
 export struct MonthCard {
@@ -213,6 +230,16 @@ export struct StartOption {
     sub: string,
 }
 
+export struct RoadmapRow {
+    id: string,
+    title: string,
+    subtitle: string,
+    progress: float,
+    // 0 not started, 1 active, 2 paused
+    status: int,
+    chip: string,
+}
+
 export struct SettingsVM {
     start-label: string,
     finish-label: string,
@@ -223,7 +250,6 @@ export struct SettingsVM {
     reminder-time: string,
     github-user: string,
     roadmap-title: string,
-    is-custom-roadmap: bool,
     version: string,
     native: bool,
 }
@@ -240,12 +266,12 @@ export global Nav {
     in-out property <string> input-title;
     in-out property <string> input-hint;
     in-out property <string> input-value;
-    // 0 ship url, 1 note, 2 github user
+    // 0 ship url, 1 note, 2 github user, 3 outreach deadline (input-week holds the entry id)
     in-out property <int> input-kind;
     in-out property <int> input-week;
     in-out property <int> input-tick: 0;
 
-    // confirm sheet: 0 reset, 1 restore backup, 2 load roadmap
+    // confirm sheet: 0 reset, 1 restore backup, 2 load roadmap, 3 switch roadmap
     in-out property <int> confirm-kind;
     in-out property <string> confirm-title;
     in-out property <string> confirm-text;
@@ -324,6 +350,8 @@ export global Store {
     in property <OutreachVM> outreach-vm;
     in property <[string]> channels;
     in property <[string]> statuses;
+    in property <string> tracker-label: "Outreach";
+    in property <[RoadmapRow]> roadmaps;
 
     in property <[MonthCard]> months;
     in property <[CheckRow]> checks;
@@ -352,7 +380,8 @@ export global Store {
     callback defer-week(int);
     callback undefer-week(int);
     callback toggle-stage(string, int);
-    callback add-outreach(string, string, string);
+    callback add-outreach(string, string, string, string);
+    callback set-outreach-deadline(int, string);
     callback set-outreach-status(int, int);
     callback delete-outreach(int);
     callback log-minutes(int);
@@ -373,5 +402,5 @@ export global Store {
     callback import-file();
     callback confirm-accepted(int);
     callback open-url(string);
-    callback use-default-roadmap();
+    callback switch-roadmap(string);
 }

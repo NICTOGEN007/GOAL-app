@@ -32,6 +32,7 @@ component MessageItem {
                     text: o.channel + " · " + o.date;
                     font-size: 12.5px;
                     color: Theme.text-3;
+                    overflow: elide;
                 }
 
                 if o.note != "": Text {
@@ -45,10 +46,17 @@ component MessageItem {
             VerticalLayout {
                 alignment: center;
                 horizontal-stretch: 0;
+                spacing: 6px;
                 Chip {
                     text: Store.statuses[o.status];
                     tone: Theme.status-color(o.status);
                     selected: o.status == 3;
+                }
+
+                if o.due != "": Chip {
+                    text: o.due;
+                    icon: Icons.calendar;
+                    tone: o.due-soon ? Theme.warn : Theme.text-3;
                 }
             }
         }
@@ -86,8 +94,8 @@ export component OutreachPage inherits Rectangle {
                 t: root.t;
                 index: 0;
                 PageTitle {
-                    eyebrow: "GET CLIENTS";
-                    title: "Outreach";
+                    eyebrow: vm.eyebrow;
+                    title: vm.title;
                     sub: vm.lock-text;
                 }
             }
@@ -135,7 +143,7 @@ export component OutreachPage inherits Rectangle {
                                 alignment: center;
                                 spacing: 6px;
                                 Label {
-                                    text: "MESSAGES SENT";
+                                    text: vm.unit-label;
                                 }
 
                                 Text {
@@ -156,25 +164,25 @@ export component OutreachPage inherits Rectangle {
                         HorizontalLayout {
                             Stat {
                                 value: vm.replied;
-                                label: "Replied";
+                                label: vm.stat-replied;
                                 tone: Theme.m1;
                             }
 
                             Stat {
                                 value: vm.calls;
-                                label: "Calls";
+                                label: vm.stat-calls;
                                 tone: Theme.m2;
                             }
 
                             Stat {
                                 value: vm.won;
-                                label: "Won";
+                                label: vm.stat-won;
                                 tone: Theme.accent;
                             }
                         }
 
                         PillButton {
-                            text: "Log a message";
+                            text: vm.log-label;
                             icon: Icons.plus;
                             tone: Theme.m3;
                             tapped => {
@@ -210,14 +218,14 @@ export component OutreachPage inherits Rectangle {
                             alignment: center;
                             spacing: 2px;
                             Text {
-                                text: vm.client ? "First paid client landed" : "First paid client";
+                                text: vm.goal-title;
                                 font-size: 16px;
                                 font-weight: 700;
                                 color: Theme.text;
                             }
 
                             Text {
-                                text: vm.client ? "The goal of the whole roadmap." : "Mark a message as Won, or tick this.";
+                                text: vm.goal-text;
                                 font-size: 13px;
                                 color: Theme.text-3;
                                 wrap: word-wrap;
@@ -243,7 +251,7 @@ export component OutreachPage inherits Rectangle {
                         padding: 20px;
                         spacing: 8px;
                         Label {
-                            text: "PRICING STARTING POINT";
+                            text: vm.note-title;
                         }
 
                         Text {
@@ -269,7 +277,7 @@ export component OutreachPage inherits Rectangle {
                 VerticalLayout {
                     padding-top: 10px;
                     Label {
-                        text: Store.outreach.length == 0 ? "NO MESSAGES YET" : "MESSAGES";
+                        text: Store.outreach.length == 0 ? "NO " + vm.list-label + " YET" : vm.list-label;
                     }
                 }
             }
@@ -278,7 +286,7 @@ export component OutreachPage inherits Rectangle {
                 t: root.t;
                 index: 4;
                 Text {
-                    text: "Each message you log counts toward the target. Tap one later to mark a reply, a call or a win.";
+                    text: vm.empty-text;
                     font-size: 14px;
                     color: Theme.text-3;
                     wrap: word-wrap;

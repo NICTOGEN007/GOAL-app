@@ -21,8 +21,8 @@ use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 use crate::github::RepoPush;
 use crate::plan::Plan;
 use crate::platform::Platform;
-use crate::roadmap::{Roadmap, DEFAULT_ROADMAP};
-use crate::state::{Imported, Outreach, Ship, State, Storage, OUTREACH_STATUSES};
+use crate::roadmap::Roadmap;
+use crate::state::{Imported, Outreach, Ship, State, Storage};
 
 thread_local! {
     static APP: RefCell<Option<Rc<RefCell<App>>>> = const { RefCell::new(None) };
@@ -57,6 +57,7 @@ struct Models {
     goals: Rc<VecModel<GoalRow>>,
     profiles: Rc<VecModel<CheckRow>>,
     courses: Rc<VecModel<CourseRow>>,
+    roadmaps: Rc<VecModel<RoadmapRow>>,
 }
 
 fn sync<T: Clone + PartialEq + 'static>(model: &Rc<VecModel<T>>, rows: Vec<T>) {
@@ -88,6 +89,8 @@ pub struct App {
     github_message: String,
     last_github_check: i64,
     pending_import: Option<Imported>,
+    /// Id of the roadmap waiting for the switch confirmation.
+    pending_switch: Option<String>,
     awaiting_import_until: i64,
     last_schedule: String,
     last_day: chrono::NaiveDate,
@@ -99,6 +102,7 @@ pub struct App {
 impl App {
     fn new(ui: &AppWindow, platform: Platform) -> App {
         let storage = Storage::new(platform.data_dir());
+        storage.migrate_library();
         let rm = storage.load_roadmap();
         let st = storage.load_state(&rm);
         App {
@@ -114,6 +118,7 @@ impl App {
             github_message: String::new(),
             last_github_check: 0,
             pending_import: None,
+            pending_switch: None,
             awaiting_import_until: 0,
             last_schedule: String::new(),
             last_day: platform::today(),
@@ -141,7 +146,7 @@ impl App {
         store.set_goals(m.goals.clone().into());
         store.set_profiles(m.profiles.clone().into());
         store.set_courses(m.courses.clone().into());
-        store.set_statuses(strings(OUTREACH_STATUSES));
+        store.set_roadmaps(m.roadmaps.clone().into());
     }
 
     /// Pushes everything derived from roadmap + state into the UI.
@@ -164,6 +169,8 @@ impl App {
         store.set_start_default(if chrono::Datelike::weekday(&today).num_days_from_monday() >= 3 { 1 } else { 0 });
         store.set_stage_labels(strings(&self.rm.project_stages));
         store.set_channels(strings(&self.rm.outreach.channels));
+        store.set_statuses(strings(self.rm.outreach.status_names()));
+        store.set_tracker_label(self.rm.outreach.tab.as_str().into());
 
         store.set_today(vm::today(&plan, &self.hits));
         sync(&m.today_topics, vm::today_topics(&plan));
@@ -182,7 +189,7 @@ impl App {
 
         sync(&m.projects, vm::projects(&plan));
         sync(&m.ship_dots, vm::ship_dots(&plan));
-        sync(&m.outreach, vm::outreach(&self.st));
+        sync(&m.outreach, vm::outreach(&self.st, today));
         store.set_outreach_vm(vm::outreach_vm(&plan));
         sync(&m.months, vm::months(&plan));
         sync(&m.checks, vm::checks(&self.rm, &self.st));
@@ -192,6 +199,8 @@ impl App {
         sync(&m.courses, vm::courses(&self.rm));
         store.set_stats(vm::stats(&plan));
         store.set_settings(vm::settings(&plan, self.platform.is_native()));
+        let library = self.storage.library();
+        sync(&m.roadmaps, vm::roadmap_rows(&library, &self.rm, &self.st, |id| self.storage.archived_state(id), today));
         store.set_timer_running(self.st.timer_started.is_some());
         self.update_timer_text();
         self.update_ticker();
@@ -418,11 +427,16 @@ impl App {
 
     // ---- outreach ----
 
-    fn add_outreach(&mut self, name: &str, channel: &str, note: &str) {
+    fn add_outreach(&mut self, name: &str, channel: &str, note: &str, deadline: &str) {
         let name = name.trim();
         if name.is_empty() {
             return;
         }
+        let today = platform::today();
+        let (deadline, bad_deadline) = match state::parse_deadline(deadline, today) {
+            Ok(date) => (date, None),
+            Err(message) => (None, Some(message)),
+        };
         let id = self.st.next_outreach_id.max(1);
         self.st.next_outreach_id = id + 1;
         self.st.outreach.push(Outreach {
@@ -431,18 +445,35 @@ impl App {
             channel: channel.to_string(),
             note: note.trim().to_string(),
             status: 0,
-            date: Some(platform::today()),
+            date: Some(today),
+            deadline,
         });
         let sent = self.st.outreach_sent() as u32;
-        let target = self.rm.outreach.target;
-        if target > 0 && sent == target {
-            self.celebrate(&format!("{target} messages sent"), "Outreach target reached. Keep the habit going.");
+        let cfg = &self.rm.outreach;
+        let one = vm::capitalise(&cfg.unit_singular());
+        let target = cfg.target;
+        if let Some(message) = bad_deadline {
+            self.toast(&format!("{message}. Saved without a deadline."));
+        } else if target > 0 && sent == target {
+            self.celebrate(&format!("{target} {} sent", cfg.unit), &format!("{} target reached. Keep the habit going.", cfg.tab));
         } else if target > 0 {
-            self.toast(&format!("Message {sent} of {target} logged"));
+            self.toast(&format!("{one} {sent} of {target} logged"));
         } else {
-            self.toast("Message logged");
+            self.toast(&format!("{one} logged"));
         }
         self.commit();
+    }
+
+    fn set_outreach_deadline(&mut self, id: u32, text: &str) {
+        match state::parse_deadline(text, platform::today()) {
+            Ok(date) => {
+                if let Some(o) = self.st.outreach.iter_mut().find(|o| o.id == id) {
+                    o.deadline = date;
+                }
+                self.commit();
+            }
+            Err(message) => self.toast(&format!("{message}. Try 4 Dec or 2026-12-04.")),
+        }
     }
 
     fn set_outreach_status(&mut self, id: u32, status: u8) {
@@ -451,7 +482,7 @@ impl App {
             o.status = status.min(4);
         }
         if !had_client && self.st.has_client() {
-            self.celebrate("First paid client", "That was the goal of the whole roadmap.");
+            self.celebrate_goal();
         }
         self.commit();
     }
@@ -466,12 +497,19 @@ impl App {
         if self.st.client_won {
             self.st.client_won = false;
         } else if had_client {
-            self.toast("Already counted from a message marked Won");
+            let won = self.rm.outreach.status_names()[3].clone();
+            self.toast(&format!("Already counted from {} marked {won}", self.rm.outreach.unit_with_article()));
         } else {
             self.st.client_won = true;
-            self.celebrate("First paid client", "That was the goal of the whole roadmap.");
+            self.celebrate_goal();
         }
         self.commit();
+    }
+
+    /// The tracker's goal was just reached.
+    fn celebrate_goal(&self) {
+        let cfg = &self.rm.outreach;
+        self.celebrate(&cfg.goal, &format!("That was {}", vm::lower_first(&cfg.goal_done)));
     }
 
     // ---- time ----
@@ -686,7 +724,7 @@ impl App {
                 nav.invoke_confirm(
                     2,
                     format!("Load \"{title}\"?").into(),
-                    "Progress on the current roadmap is kept and comes back if you load it again.".into(),
+                    "The current roadmap pauses and carries on where it stopped if you come back to it.".into(),
                     "Load".into(),
                 );
             }
@@ -694,8 +732,14 @@ impl App {
         }
     }
 
+    /// Loads a roadmap definition (and, for a backup, its progress), setting the current one aside.
     fn switch_roadmap(&mut self, json: &str, restored: Option<State>) {
-        match self.storage.switch_roadmap(&self.st, json) {
+        let result = self.storage.switch_roadmap(&self.st, json, platform::today());
+        self.finish_switch(result, restored);
+    }
+
+    fn finish_switch(&mut self, result: Result<(Roadmap, State), String>, restored: Option<State>) {
+        match result {
             Ok((rm, st)) => {
                 self.rm = rm;
                 self.st = restored.unwrap_or(st);
@@ -706,11 +750,42 @@ impl App {
                     nav.set_page(0);
                     nav.set_tab(0);
                 }
-                self.toast(&format!("Loaded \"{}\"", self.rm.title));
+                self.toast(&format!("Switched to \"{}\"", self.rm.title));
                 self.commit();
             }
             Err(message) => self.toast(&message),
         }
+    }
+
+    /// Switches without asking, for the screenshot tour.
+    #[cfg(not(target_os = "android"))]
+    fn shot_switch(&mut self, id: &str) {
+        let result = self.storage.switch_to(&self.st, id, platform::today());
+        self.finish_switch(result, None);
+    }
+
+    /// A roadmap was tapped in the list: ask before setting the current one aside.
+    fn ask_switch(&mut self, id: &str) {
+        if id == self.rm.id {
+            return;
+        }
+        let Some(target) = self.storage.library().into_iter().find(|r| r.id == id) else { return };
+        let Some(ui) = self.ui.upgrade() else { return };
+        let today = platform::today();
+        let mut text = match vm::resume_week(&self.rm, &self.st.paused(today), today).filter(|_| self.st.is_running(today)) {
+            Some(n) => format!("\"{}\" pauses at Week {n} and resumes there when you come back.", self.rm.title),
+            None => format!("Progress on \"{}\" is kept.", self.rm.title),
+        };
+        match self.storage.archived_state(id).filter(|st| st.start.is_some()) {
+            Some(st) => {
+                if let Some(n) = vm::resume_week(&target, &st, today) {
+                    text.push_str(&format!(" \"{}\" carries on at Week {n}.", target.title));
+                }
+            }
+            None => text.push_str(&format!(" \"{}\" starts fresh.", target.title)),
+        }
+        self.pending_switch = Some(id.to_string());
+        ui.global::<Nav>().invoke_confirm(3, format!("Switch to \"{}\"?", target.title).into(), text.into(), "Switch".into());
     }
 
     fn confirm_accepted(&mut self, kind: i32) {
@@ -732,6 +807,12 @@ impl App {
                 self.switch_roadmap(&json, Some(backup.state));
             }
             (2, Some(Imported::Roadmap(json))) => self.switch_roadmap(&json, None),
+            (3, _) => {
+                if let Some(id) = self.pending_switch.take() {
+                    let result = self.storage.switch_to(&self.st, &id, platform::today());
+                    self.finish_switch(result, None);
+                }
+            }
             _ => {}
         }
     }
@@ -758,7 +839,8 @@ fn wire(ui: &AppWindow) {
     store.on_defer_week(|n| with_app(|a| a.defer_week(n.max(0) as u32)));
     store.on_undefer_week(|n| with_app(|a| a.undefer_week(n.max(0) as u32)));
     store.on_toggle_stage(|id, stage| with_app(|a| a.toggle_stage(&id, stage.max(0) as usize)));
-    store.on_add_outreach(|name, channel, note| with_app(|a| a.add_outreach(&name, &channel, &note)));
+    store.on_add_outreach(|name, channel, note, deadline| with_app(|a| a.add_outreach(&name, &channel, &note, &deadline)));
+    store.on_set_outreach_deadline(|id, text| with_app(|a| a.set_outreach_deadline(id.max(0) as u32, &text)));
     store.on_set_outreach_status(|id, status| with_app(|a| a.set_outreach_status(id.max(0) as u32, status.clamp(0, 4) as u8)));
     store.on_delete_outreach(|id| with_app(|a| a.delete_outreach(id.max(0) as u32)));
     store.on_log_minutes(|m| with_app(|a| a.log_minutes(m.clamp(0, 24 * 60) as u32)));
@@ -779,7 +861,7 @@ fn wire(ui: &AppWindow) {
     store.on_import_file(|| with_app(|a| a.import_file()));
     store.on_confirm_accepted(|kind| with_app(|a| a.confirm_accepted(kind)));
     store.on_open_url(|url| with_app(|a| a.platform.open_url(&url)));
-    store.on_use_default_roadmap(|| with_app(|a| a.switch_roadmap(DEFAULT_ROADMAP, None)));
+    store.on_switch_roadmap(|id| with_app(|a| a.ask_switch(&id)));
 }
 
 /// Builds the window and connects it to the stored state.

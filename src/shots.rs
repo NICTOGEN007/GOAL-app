@@ -18,9 +18,15 @@ enum Step {
     Tab(i32),
     Page(i32),
     Sheet(i32),
+    /// Open the edit sheet for the n-th entry in the list.
+    Edit(i32),
     Tap(f32, f32),
     Scroll(f32),
     Do(fn(&mut crate::App)),
+    /// Switch to the roadmap with this id, as if confirmed in Settings.
+    Switch(String),
+    /// Log an entry: `name|channel|note|deadline`.
+    Add(String),
     Quit,
 }
 
@@ -101,6 +107,7 @@ fn script() -> Vec<Step> {
 
 /// A tiny script format for driving the UI with real pointer events:
 /// `wait:500;tap:206,773;scroll:-300;shot:name;tab:1;quit`.
+/// `switch:<roadmap id>` and `add:name|channel|note|deadline` change the data.
 fn parse(text: &str) -> Vec<Step> {
     let mut steps = Vec::new();
     for part in text.split(';').map(str::trim).filter(|p| !p.is_empty()) {
@@ -112,11 +119,14 @@ fn parse(text: &str) -> Vec<Step> {
             "tab" => steps.push(Step::Tab(num(arg) as i32)),
             "page" => steps.push(Step::Page(num(arg) as i32)),
             "sheet" => steps.push(Step::Sheet(num(arg) as i32)),
+            "edit" => steps.push(Step::Edit(num(arg) as i32)),
             "scroll" => steps.push(Step::Scroll(num(arg))),
             "tap" => {
                 let (x, y) = arg.split_once(',').unwrap_or(("0", "0"));
                 steps.push(Step::Tap(num(x), num(y)));
             }
+            "switch" => steps.push(Step::Switch(arg.to_string())),
+            "add" => steps.push(Step::Add(arg.to_string())),
             "quit" => steps.push(Step::Quit),
             _ => eprintln!("unknown step: {part}"),
         }
@@ -152,6 +162,11 @@ fn next(weak: slint::Weak<AppWindow>, steps: Rc<Vec<Step>>, index: Rc<Cell<usize
         Step::Tab(t) => ui.global::<Nav>().set_tab(*t),
         Step::Page(p) => ui.global::<Nav>().set_page(*p),
         Step::Sheet(s) => ui.global::<Nav>().set_sheet(*s),
+        Step::Edit(i) => {
+            let nav = ui.global::<Nav>();
+            nav.set_edit_outreach_index(*i);
+            nav.set_sheet(3);
+        }
         Step::Tap(x, y) => {
             let position = LogicalPosition::new(*x, *y);
             ui.window().dispatch_event(WindowEvent::PointerPressed { position, button: PointerEventButton::Left });
@@ -164,6 +179,13 @@ fn next(weak: slint::Weak<AppWindow>, steps: Rc<Vec<Step>>, index: Rc<Cell<usize
             ui.window().dispatch_event(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y: *dy });
         }
         Step::Do(f) => with_app(|a| f(a)),
+        Step::Switch(id) => with_app(|a| a.shot_switch(id)),
+        Step::Add(text) => with_app(|a| {
+            let mut parts = text.split('|');
+            let mut next = || parts.next().unwrap_or("").to_string();
+            let (name, channel, note, due) = (next(), next(), next(), next());
+            a.add_outreach(&name, &channel, &note, &due);
+        }),
         Step::Quit => {
             let _ = slint::quit_event_loop();
             return;

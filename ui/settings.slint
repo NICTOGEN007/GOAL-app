@@ -1,7 +1,7 @@
 import { AboutSlint } from "std-widgets.slint";
 import { Theme, Icons } from "theme.slint";
-import { Store, Nav, SettingsVM } from "store.slint";
-import { Icon, Reveal, Card, Tap, PillButton, IconButton, Chip, Label, Toggle, IconTile } from "widgets.slint";
+import { Store, Nav, SettingsVM, RoadmapRow } from "store.slint";
+import { Icon, Reveal, Card, Tap, PillButton, IconButton, Chip, Label, Toggle, IconTile, Bar } from "widgets.slint";
 
 component Row {
     in property <string> title;
@@ -55,6 +55,73 @@ component Row {
             horizontal-stretch: 0;
             spacing: 8px;
             @children
+        }
+    }
+}
+
+// One roadmap in the list: tap a roadmap that is not active to switch to it.
+component RoadmapItem {
+    in property <RoadmapRow> r;
+    callback tapped();
+    min-height: lay.preferred-height + 24px;
+    if r.status != 1: Tap {
+        radius: 16px;
+        clicked => {
+            root.tapped();
+        }
+    }
+    lay := VerticalLayout {
+        padding-top: 12px;
+        padding-bottom: 12px;
+        spacing: 8px;
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                spacing: 2px;
+                Text {
+                    text: r.title;
+                    font-size: 15.5px;
+                    font-weight: 600;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+
+                if r.subtitle != "": Text {
+                    text: r.subtitle;
+                    font-size: 13px;
+                    color: Theme.text-3;
+                    wrap: word-wrap;
+                }
+            }
+
+            VerticalLayout {
+                alignment: start;
+                horizontal-stretch: 0;
+                Chip {
+                    text: r.chip;
+                    tone: r.status == 1 ? Theme.accent : r.status == 2 ? Theme.warn : Theme.text-3;
+                    selected: r.status == 1;
+                }
+            }
+        }
+
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                alignment: center;
+                Bar {
+                    value: r.progress;
+                    height: 6px;
+                    fill: r.status == 1 ? Theme.accent : Theme.text-3;
+                }
+            }
+
+            Text {
+                text: round(r.progress * 100) + "%";
+                horizontal-stretch: 0;
+                font-size: 12.5px;
+                color: Theme.text-3;
+            }
         }
     }
 }
@@ -122,6 +189,39 @@ export component SettingsPage inherits Rectangle {
             Reveal {
                 t: root.t;
                 index: 1;
+                Card {
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-top: 16px;
+                        padding-bottom: 8px;
+                        Label {
+                            text: "ROADMAPS";
+                        }
+
+                        for r[i] in Store.roadmaps: RoadmapItem {
+                            r: r;
+                            tapped => {
+                                Store.switch-roadmap(r.id);
+                            }
+                        }
+                        VerticalLayout {
+                            padding-top: 2px;
+                            padding-bottom: 8px;
+                            Text {
+                                text: "Tap one to switch. The one you leave pauses and carries on where it stopped. Import a file under Data to add more.";
+                                font-size: 12.5px;
+                                color: Theme.text-3;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 2;
                 Card {
                     VerticalLayout {
                         padding-left: 18px;
@@ -200,7 +300,7 @@ export component SettingsPage inherits Rectangle {
 
             Reveal {
                 t: root.t;
-                index: 2;
+                index: 3;
                 Card {
                     VerticalLayout {
                         padding-left: 18px;
@@ -258,7 +358,7 @@ export component SettingsPage inherits Rectangle {
 
             Reveal {
                 t: root.t;
-                index: 3;
+                index: 4;
                 Card {
                     VerticalLayout {
                         padding-left: 18px;
@@ -292,7 +392,7 @@ export component SettingsPage inherits Rectangle {
 
             Reveal {
                 t: root.t;
-                index: 4;
+                index: 5;
                 Card {
                     VerticalLayout {
                         padding-left: 18px;
@@ -323,15 +423,6 @@ export component SettingsPage inherits Rectangle {
                             }
                         }
 
-                        if s.is-custom-roadmap: Row {
-                            icon: Icons.map;
-                            title: "Back to the built-in roadmap";
-                            sub: "Progress on \"" + s.roadmap-title + "\" is kept.";
-                            tappable: true;
-                            tapped => {
-                                Store.use-default-roadmap();
-                            }
-                        }
                         Row {
                             icon: Icons.trash;
                             tone: Theme.bad;
@@ -348,7 +439,7 @@ export component SettingsPage inherits Rectangle {
 
             Reveal {
                 t: root.t;
-                index: 5;
+                index: 6;
                 VerticalLayout {
                     padding-top: 8px;
                     spacing: 4px;

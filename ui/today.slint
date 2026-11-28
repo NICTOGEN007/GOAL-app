@@ -531,6 +531,44 @@ export component TodayPage inherits Rectangle {
                 }
             }
 
+            // ---- application due soon ----
+            if vm.due-hint != "" && vm.phase != 0: Reveal {
+                t: root.t;
+                index: 5;
+                Card {
+                    background: Theme.warn.with-alpha(0.07);
+                    border-color: Theme.warn.with-alpha(0.22);
+                    Tap {
+                        radius: 26px;
+                        clicked => {
+                            Nav.tab = 3;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding: 16px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                source: Icons.calendar;
+                                tint: Theme.warn;
+                                size: 20px;
+                            }
+                        }
+
+                        Text {
+                            text: vm.due-hint;
+                            vertical-alignment: center;
+                            font-size: 14px;
+                            font-weight: 600;
+                            color: Theme.text;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
             // ---- behind ----
             if vm.behind > 0 && vm.phase == 2: Reveal {
                 t: root.t;

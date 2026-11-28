@@ -4,7 +4,7 @@
 //!
 //! Terms: a *calendar week* is a Monday–Sunday week counted from the start
 //! date (0, 1, 2, …). A *slot* is a position in the plan (0 = first week
-//! worked on). Off weeks (exam, catch-up) are calendar weeks that do not
+//! worked on). Off weeks (exam, paused, catch-up) are calendar weeks that do not
 //! consume a slot.
 
 use chrono::{Datelike, Duration, NaiveDate};
@@ -80,8 +80,7 @@ impl<'a> Plan<'a> {
     }
 
     pub fn cal_index(&self, date: NaiveDate) -> Option<i64> {
-        let start = self.st.start?;
-        Some((date - start).num_days().div_euclid(7))
+        self.st.cal_index(date)
     }
 
     fn today_cal(&self) -> i64 {
@@ -160,7 +159,7 @@ impl<'a> Plan<'a> {
             return Phase::Finished;
         }
         match self.off_kind(cal) {
-            Some(OffKind::Exam) => Phase::Paused { next_slot: slot },
+            Some(OffKind::Exam | OffKind::Paused) => Phase::Paused { next_slot: slot },
             Some(OffKind::Catchup) => Phase::Active { slot, extended: true },
             None => Phase::Active { slot, extended: false },
         }
@@ -383,6 +382,14 @@ impl<'a> Plan<'a> {
 
 // ---- mutations that depend on the schedule ----
 
+/// Records calendar weeks `since..cal` as off weeks of the given kind. The
+/// current week (`cal`) is not included: it resumes the plan.
+pub fn close_pause(st: &mut State, since: i64, cal: i64, kind: OffKind) {
+    for c in since..cal {
+        st.off_weeks.insert(c, kind);
+    }
+}
+
 /// Turns exam mode on or off as of `today`.
 pub fn set_exam_mode(rm: &Roadmap, st: &mut State, today: NaiveDate, on: bool) {
     let Some(cal) = Plan::new(rm, st, today).cal_index(today) else { return };
@@ -395,9 +402,7 @@ pub fn set_exam_mode(rm: &Roadmap, st: &mut State, today: NaiveDate, on: bool) {
         }
     } else if let Some(since) = st.exam_since.take() {
         // Weeks fully spent in exam mode stay recorded; the current week resumes.
-        for c in since..cal {
-            st.off_weeks.insert(c, OffKind::Exam);
-        }
+        close_pause(st, since, cal, OffKind::Exam);
     }
 }
 
@@ -660,5 +665,23 @@ mod tests {
         let next = p.next_topics(1, 3);
         assert_eq!(next.len(), 3);
         assert_eq!(next[0].0, "w1.g0.i0");
+    }
+
+    #[test]
+    fn paused_weeks_use_no_slots_and_keep_the_streak() {
+        let (rm, mut st) = setup();
+        st.ships.insert(1, Ship { url: "https://github.com/me/r".into(), date: None });
+        // Plan week 2 runs in calendar week 1; the roadmap is set aside for four weeks.
+        close_pause(&mut st, 1, 5, OffKind::Paused);
+        assert_eq!(st.off_weeks.len(), 4);
+        assert_eq!(Plan::new(&rm, &st, d(2026, 11, 25)).phase(), Phase::Paused { next_slot: 1 });
+        let p = Plan::new(&rm, &st, d(2026, 12, 14)); // calendar week 5
+        assert_eq!(p.phase(), Phase::Active { slot: 1, extended: false });
+        assert_eq!(p.streak(), 1);
+        assert_eq!(p.week_dates(2), Some((d(2026, 12, 14), d(2026, 12, 20))));
+        // An empty range records nothing.
+        let before = st.off_weeks.len();
+        close_pause(&mut st, 5, 5, OffKind::Paused);
+        assert_eq!(st.off_weeks.len(), before);
     }
 }
