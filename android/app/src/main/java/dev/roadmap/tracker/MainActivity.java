@@ -8,6 +8,8 @@ import android.graphics.Color;
 import android.net.Uri;
 import android.os.Build;
 import android.os.Bundle;
+import android.webkit.CookieManager;
+import android.webkit.WebStorage;
 import android.widget.Toast;
 
 import java.io.File;
@@ -75,6 +77,28 @@ public class MainActivity extends NativeActivity {
             if (checkSelfPermission(Manifest.permission.POST_NOTIFICATIONS) != PackageManager.PERMISSION_GRANTED) {
                 requestPermissions(new String[] {Manifest.permission.POST_NOTIFICATIONS}, REQ_NOTIFICATIONS);
             }
+        });
+    }
+
+    /** Opens the LeetCode sign-in screen. It leaves the login in files/leetcode_login_pending.txt for Rust. */
+    public void openLeetCodeLogin() {
+        runOnUiThread(() -> {
+            try {
+                startActivity(new Intent(this, LeetCodeLoginActivity.class));
+            } catch (Exception e) {
+                Toast.makeText(this, R.string.login_failed, Toast.LENGTH_SHORT).show();
+            }
+        });
+    }
+
+    /** Forgets everything the sign-in screen's web view kept, and any login file not yet picked up. */
+    public void clearLeetCodeCookies() {
+        new File(getFilesDir(), "leetcode_login_pending.txt").delete();
+        runOnUiThread(() -> {
+            CookieManager cookies = CookieManager.getInstance();
+            cookies.removeAllCookies(null);
+            cookies.flush();
+            WebStorage.getInstance().deleteAllData();
         });
     }
 

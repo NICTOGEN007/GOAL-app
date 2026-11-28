@@ -419,8 +419,8 @@ export component Sheets inherits Rectangle {
             PillButton {
                 horizontal-stretch: 1;
                 text: Nav.confirm-action;
-                tone: Nav.confirm-kind == 0 ? Theme.bad : Theme.accent;
-                on-tone: Nav.confirm-kind == 0 ? #ffffff : Theme.on-accent;
+                tone: Nav.confirm-kind == 0 || Nav.confirm-kind == 4 ? Theme.bad : Theme.accent;
+                on-tone: Nav.confirm-kind == 0 || Nav.confirm-kind == 4 ? #ffffff : Theme.on-accent;
                 tapped => {
                     Store.confirm-accepted(Nav.confirm-kind);
                     Nav.sheet = 0;

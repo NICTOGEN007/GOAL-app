@@ -531,6 +531,52 @@ export component TodayPage inherits Rectangle {
                 }
             }
 
+            // ---- DSA ----
+            if vm.phase != 0: Reveal {
+                t: root.t;
+                index: 5;
+                Card {
+                    Tap {
+                        radius: 26px;
+                        clicked => {
+                            Nav.tab = 5;
+                        }
+                    }
+
+                    HorizontalLayout {
+                        padding: 16px;
+                        spacing: 12px;
+                        VerticalLayout {
+                            alignment: center;
+                            Icon {
+                                source: Icons.list;
+                                tint: Theme.accent;
+                                size: 20px;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: "DSA: \{vm.dsa-today} solved today · " + (vm.dsa-streak == 1 ? "1 day streak" : "\{vm.dsa-streak} day streak");
+                                font-size: 14px;
+                                font-weight: 600;
+                                color: Theme.text;
+                                wrap: word-wrap;
+                            }
+
+                            if vm.dsa-target > 0: Text {
+                                text: "This week: \{vm.dsa-done} of \{vm.dsa-target} (\{vm.dsa-patterns})";
+                                font-size: 13px;
+                                color: Theme.text-3;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+
             // ---- application due soon ----
             if vm.due-hint != "" && vm.phase != 0: Reveal {
                 t: root.t;

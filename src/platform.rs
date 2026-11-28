@@ -20,6 +20,11 @@ pub fn now_local() -> NaiveDateTime {
     Utc::now().naive_utc() + Duration::seconds(UTC_OFFSET_SECS.load(Ordering::Relaxed) as i64)
 }
 
+/// How far the local clock is ahead of UTC, in seconds.
+pub fn utc_offset_secs() -> i64 {
+    UTC_OFFSET_SECS.load(Ordering::Relaxed) as i64
+}
+
 pub fn today() -> NaiveDate {
     now_local().date()
 }
@@ -85,6 +90,14 @@ mod imp {
         pub fn sync_schedule(&self) {}
 
         pub fn request_notifications(&self) {}
+
+        /// Desktop has no login screen: a file dropped at
+        /// `<data dir>/leetcode_login_pending.txt` is used. Returns a message to show.
+        pub fn start_leetcode_login(&self) -> Option<String> {
+            Some(format!("Put LEETCODE_SESSION=... and csrftoken=... lines at {}", self.dir.join(crate::leetcode::PENDING_FILE).display()))
+        }
+
+        pub fn clear_leetcode_cookies(&self) {}
     }
 }
 
@@ -178,6 +191,18 @@ mod imp {
 
         pub fn request_notifications(&self) {
             self.call_void("requestNotificationPermission");
+        }
+
+        /// Opens the LeetCode login screen. It leaves the cookies in
+        /// `files/leetcode_login_pending.txt` for Rust to pick up.
+        pub fn start_leetcode_login(&self) -> Option<String> {
+            self.call_void("openLeetCodeLogin");
+            None
+        }
+
+        /// Forgets the cookies held by the web view of the login screen.
+        pub fn clear_leetcode_cookies(&self) {
+            self.call_void("clearLeetCodeCookies");
         }
     }
 }

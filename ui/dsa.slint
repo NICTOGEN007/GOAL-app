@@ -1,0 +1,385 @@
+// A plain first version of the DSA tab: LeetCode status, sheet picker, the
+// problem list and a solve heatmap. Function over looks.
+import { Theme, Icons } from "theme.slint";
+import { Store, Nav, DsaRow } from "store.slint";
+import { Icon, Reveal, Card, Tap, PillButton, IconButton, Chip, Bar, Label, PageTitle, Check } from "widgets.slint";
+
+component HeaderLine {
+    in property <DsaRow> r;
+    min-height: 56px;
+    Tap {
+        radius: 12px;
+        clicked => {
+            Store.toggle-section(root.r.key);
+        }
+    }
+
+    HorizontalLayout {
+        padding-left: 4px;
+        padding-right: 4px;
+        spacing: 10px;
+        Text {
+            text: r.title;
+            vertical-alignment: center;
+            font-size: 15.5px;
+            font-weight: 700;
+            color: Theme.text;
+            overflow: elide;
+        }
+
+        Text {
+            text: "\{r.done}/\{r.total}";
+            horizontal-stretch: 0;
+            vertical-alignment: center;
+            font-size: 13px;
+            color: r.done == r.total ? Theme.accent : Theme.text-3;
+        }
+
+        VerticalLayout {
+            horizontal-stretch: 0;
+            alignment: center;
+            Icon {
+                source: Icons.chevron-right;
+                size: 18px;
+                tint: Theme.text-3;
+                transform-rotation: r.open ? 90deg : 0deg;
+                animate transform-rotation { duration: 200ms; }
+            }
+        }
+    }
+}
+
+component ProblemLine {
+    in property <DsaRow> r;
+    property <color> tone: r.difficulty == 0 ? Theme.good : r.difficulty == 1 ? Theme.warn : Theme.bad;
+    min-height: max(52px, lay.min-height);
+    preferred-height: max(52px, lay.preferred-height);
+    Tap {
+        radius: 12px;
+        clicked => {
+            Store.toggle-solved(root.r.key);
+        }
+    }
+
+    lay := HorizontalLayout {
+        padding-top: 8px;
+        padding-bottom: 8px;
+        padding-left: 4px;
+        padding-right: 4px;
+        spacing: 12px;
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            Check {
+                checked: r.solved;
+                color: root.tone;
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            spacing: 2px;
+            Text {
+                text: r.title;
+                wrap: word-wrap;
+                font-size: 14.5px;
+                color: r.solved ? Theme.text-3 : Theme.text;
+            }
+
+            Text {
+                text: (r.difficulty == 0 ? "Easy" : r.difficulty == 1 ? "Medium" : "Hard") + (r.premium ? " · Premium" : "") + (r.manual-only ? " · tick by hand" : "") + (r.synced ? " · from LeetCode" : "");
+                font-size: 11.5px;
+                color: root.tone;
+            }
+        }
+
+        if r.video != "": VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            IconButton {
+                icon: Icons.play;
+                size: 36px;
+                tapped => {
+                    Store.open-url(root.r.video);
+                }
+            }
+        }
+
+        VerticalLayout {
+            alignment: center;
+            horizontal-stretch: 0;
+            IconButton {
+                icon: Icons.external;
+                size: 36px;
+                tapped => {
+                    Store.open-url(root.r.url);
+                }
+            }
+        }
+    }
+}
+
+component Heat {
+    width: 16 * 17px - 3px;
+    height: 7 * 17px - 3px;
+    for cell[i] in Store.dsa-heat: Rectangle {
+        x: Math.floor(i / 7) * 17px;
+        y: Math.mod(i, 7) * 17px;
+        width: 14px;
+        height: 14px;
+        border-radius: 4px;
+        background: cell.count >= 3 ? Theme.accent : cell.count == 2 ? Theme.accent.with-alpha(0.65) : cell.count == 1 ? Theme.accent.with-alpha(0.35) : Theme.surface-3;
+        opacity: cell.future ? 0.25 : 1;
+        border-width: cell.today ? 1.5px : 0px;
+        border-color: Theme.text;
+    }
+}
+
+export component DsaPage inherits Rectangle {
+    in property <bool> active;
+    in property <length> top-inset;
+    in property <length> bottom-inset;
+    property <float> t: 0;
+    property <bool> connected: Store.dsa.lc-connected || Store.dsa.lc-user != "";
+    states [
+        shown when root.active: {
+            t: 1;
+            in {
+                animate t {
+                    duration: 1000ms;
+                    easing: linear;
+                }
+            }
+        }
+    ]
+    Flickable {
+        content-width: root.width;
+        VerticalLayout {
+            width: root.width;
+            padding-left: Theme.pad;
+            padding-right: Theme.pad;
+            padding-top: root.top-inset + 22px;
+            padding-bottom: root.bottom-inset + 124px;
+            spacing: 14px;
+            alignment: start;
+            Reveal {
+                t: root.t;
+                index: 0;
+                PageTitle {
+                    eyebrow: "PROBLEM LOG";
+                    title: "DSA";
+                    sub: Store.dsa.since-label + ". Only problems solved from that day count.";
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 1;
+                Card {
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 12px;
+                        Label {
+                            text: "LEETCODE";
+                        }
+
+                        Text {
+                            text: root.connected ? (Store.dsa.lc-user != "" ? "@" + Store.dsa.lc-user : "Logged in") : "Not connected";
+                            font-size: 17px;
+                            font-weight: 700;
+                            color: Theme.text;
+                        }
+
+                        if Store.dsa.lc-status != "": Text {
+                            text: Store.dsa.lc-status;
+                            font-size: 13.5px;
+                            color: Store.dsa.lc-warning ? Theme.warn : Theme.text-2;
+                            wrap: word-wrap;
+                        }
+
+                        if Store.dsa.lc-lifetime != "": Text {
+                            text: Store.dsa.lc-lifetime;
+                            font-size: 13px;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
+
+                        if !root.connected: Text {
+                            text: "Log in once and solved problems tick themselves. The login stays on this phone and is sent only to leetcode.com.";
+                            font-size: 13px;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
+
+                        HorizontalLayout {
+                            spacing: 10px;
+                            alignment: start;
+                            if root.connected: PillButton {
+                                compact: true;
+                                text: Store.dsa.lc-syncing ? "Syncing..." : "Sync now";
+                                icon: Icons.refresh;
+                                enabled: !Store.dsa.lc-syncing;
+                                tapped => {
+                                    Store.sync-leetcode();
+                                }
+                            }
+                            PillButton {
+                                compact: true;
+                                primary: !root.connected || Store.dsa.lc-warning;
+                                text: root.connected ? (Store.dsa.lc-warning ? "Log in again" : "Log out") : "Log in";
+                                tapped => {
+                                    if (!root.connected || Store.dsa.lc-warning) {
+                                        Store.leetcode-login();
+                                    } else {
+                                        Store.leetcode-logout();
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 2;
+                Card {
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 6px;
+                        Label {
+                            text: "STREAK";
+                        }
+
+                        Text {
+                            text: Store.dsa.streak == 1 ? "1 day" : "\{Store.dsa.streak} days";
+                            font-family: Theme.display;
+                            font-size: 30px;
+                            font-weight: 700;
+                            color: Theme.text;
+                        }
+
+                        Text {
+                            text: "Solved today: \{Store.dsa.today}. At least one a day keeps the streak.";
+                            font-size: 13.5px;
+                            color: Theme.text-2;
+                            wrap: word-wrap;
+                        }
+
+                        Text {
+                            text: "Solved since the fresh start: \{Store.dsa.solved-total} (\{Store.dsa.solved-easy} easy, \{Store.dsa.solved-medium} medium, \{Store.dsa.solved-hard} hard" + (Store.dsa.solved-other > 0 ? ", \{Store.dsa.solved-other} other)" : ")");
+                            font-size: 13px;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 3;
+                Flickable {
+                    height: 36px;
+                    content-width: chips.preferred-width;
+                    chips := HorizontalLayout {
+                        spacing: 8px;
+                        alignment: start;
+                        for c in Store.dsa-sheets: Chip {
+                            text: c.short + " " + c.done + "/" + c.total;
+                            tone: Theme.accent;
+                            selected: c.active;
+                            tappable: true;
+                            height: 32px;
+                            tapped => {
+                                Store.select-sheet(c.id);
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 4;
+                Card {
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 10px;
+                        Text {
+                            text: Store.dsa.sheet-title;
+                            font-family: Theme.display;
+                            font-size: 22px;
+                            font-weight: 700;
+                            color: Theme.text;
+                        }
+
+                        Text {
+                            text: "\{Store.dsa.done} of \{Store.dsa.total} solved";
+                            font-size: 14px;
+                            color: Theme.text-2;
+                        }
+
+                        Bar {
+                            value: Store.dsa.progress;
+                        }
+
+                        Text {
+                            text: "Easy \{Store.dsa.easy-done}/\{Store.dsa.easy-total} · Medium \{Store.dsa.medium-done}/\{Store.dsa.medium-total} · Hard \{Store.dsa.hard-done}/\{Store.dsa.hard-total}";
+                            font-size: 13px;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
+
+                        Text {
+                            text: Store.dsa.sheet-source;
+                            font-size: 11.5px;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 5;
+                Card {
+                    VerticalLayout {
+                        padding-left: 14px;
+                        padding-right: 14px;
+                        padding-top: 8px;
+                        padding-bottom: 8px;
+                        for r in Store.dsa-rows: VerticalLayout {
+                            if r.header: HeaderLine {
+                                r: r;
+                            }
+                            if !r.header: ProblemLine {
+                                r: r;
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 6;
+                Card {
+                    VerticalLayout {
+                        padding: 20px;
+                        spacing: 12px;
+                        Label {
+                            text: "LAST 16 WEEKS";
+                        }
+
+                        HorizontalLayout {
+                            alignment: center;
+                            Heat { }
+                        }
+                    }
+                }
+            }
+        }
+    }
+}

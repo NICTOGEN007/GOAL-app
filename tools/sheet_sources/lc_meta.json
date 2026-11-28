@@ -1,0 +1,716 @@
+{
+ "01-matrix": {
+  "difficulty": "Medium",
+  "lcId": 542,
+  "premium": false,
+  "title": "01 Matrix"
+ },
+ "3sum-closest": {
+  "difficulty": "Medium",
+  "lcId": 16,
+  "premium": false,
+  "title": "3Sum Closest"
+ },
+ "all-nodes-distance-k-in-binary-tree": {
+  "difficulty": "Medium",
+  "lcId": 863,
+  "premium": false,
+  "title": "All Nodes Distance K in Binary Tree"
+ },
+ "average-of-levels-in-binary-tree": {
+  "difficulty": "Easy",
+  "lcId": 637,
+  "premium": false,
+  "title": "Average of Levels in Binary Tree"
+ },
+ "backspace-string-compare": {
+  "difficulty": "Easy",
+  "lcId": 844,
+  "premium": false,
+  "title": "Backspace String Compare"
+ },
+ "basic-calculator": {
+  "difficulty": "Hard",
+  "lcId": 224,
+  "premium": false,
+  "title": "Basic Calculator"
+ },
+ "basic-calculator-ii": {
+  "difficulty": "Medium",
+  "lcId": 227,
+  "premium": false,
+  "title": "Basic Calculator II"
+ },
+ "best-time-to-buy-and-sell-stock-iii": {
+  "difficulty": "Hard",
+  "lcId": 123,
+  "premium": false,
+  "title": "Best Time to Buy and Sell Stock III"
+ },
+ "best-time-to-buy-and-sell-stock-iv": {
+  "difficulty": "Hard",
+  "lcId": 188,
+  "premium": false,
+  "title": "Best Time to Buy and Sell Stock IV"
+ },
+ "best-time-to-buy-and-sell-stock-with-transaction-fee": {
+  "difficulty": "Medium",
+  "lcId": 714,
+  "premium": false,
+  "title": "Best Time to Buy and Sell Stock with Transaction Fee"
+ },
+ "binary-subarrays-with-sum": {
+  "difficulty": "Medium",
+  "lcId": 930,
+  "premium": false,
+  "title": "Binary Subarrays With Sum"
+ },
+ "bitwise-and-of-numbers-range": {
+  "difficulty": "Medium",
+  "lcId": 201,
+  "premium": false,
+  "title": "Bitwise AND of Numbers Range"
+ },
+ "boundary-of-binary-tree": {
+  "difficulty": "Medium",
+  "lcId": 545,
+  "premium": true,
+  "title": "Boundary of Binary Tree"
+ },
+ "bus-routes": {
+  "difficulty": "Hard",
+  "lcId": 815,
+  "premium": false,
+  "title": "Bus Routes"
+ },
+ "combination-sum-iii": {
+  "difficulty": "Medium",
+  "lcId": 216,
+  "premium": false,
+  "title": "Combination Sum III"
+ },
+ "connecting-cities-with-minimum-cost": {
+  "difficulty": "Medium",
+  "lcId": 1135,
+  "premium": true,
+  "title": "Connecting Cities With Minimum Cost"
+ },
+ "construct-binary-search-tree-from-preorder-traversal": {
+  "difficulty": "Medium",
+  "lcId": 1008,
+  "premium": false,
+  "title": "Construct Binary Search Tree from Preorder Traversal"
+ },
+ "contiguous-array": {
+  "difficulty": "Medium",
+  "lcId": 525,
+  "premium": false,
+  "title": "Contiguous Array"
+ },
+ "count-complete-tree-nodes": {
+  "difficulty": "Medium",
+  "lcId": 222,
+  "premium": false,
+  "title": "Count Complete Tree Nodes"
+ },
+ "count-number-of-nice-subarrays": {
+  "difficulty": "Medium",
+  "lcId": 1248,
+  "premium": false,
+  "title": "Count Number of Nice Subarrays"
+ },
+ "critical-connections-in-a-network": {
+  "difficulty": "Hard",
+  "lcId": 1192,
+  "premium": false,
+  "title": "Critical Connections in a Network"
+ },
+ "delete-the-middle-node-of-a-linked-list": {
+  "difficulty": "Medium",
+  "lcId": 2095,
+  "premium": false,
+  "title": "Delete the Middle Node of a Linked List"
+ },
+ "design-hit-counter": {
+  "difficulty": "Medium",
+  "lcId": 362,
+  "premium": true,
+  "title": "Design Hit Counter"
+ },
+ "design-in-memory-file-system": {
+  "difficulty": "Hard",
+  "lcId": 588,
+  "premium": true,
+  "title": "Design In-Memory File System"
+ },
+ "determine-if-two-strings-are-close": {
+  "difficulty": "Medium",
+  "lcId": 1657,
+  "premium": false,
+  "title": "Determine if Two Strings Are Close"
+ },
+ "divide-intervals-into-minimum-number-of-groups": {
+  "difficulty": "Medium",
+  "lcId": 2406,
+  "premium": false,
+  "title": "Divide Intervals Into Minimum Number of Groups"
+ },
+ "domino-and-tromino-tiling": {
+  "difficulty": "Medium",
+  "lcId": 790,
+  "premium": false,
+  "title": "Domino and Tromino Tiling"
+ },
+ "employee-free-time": {
+  "difficulty": "Hard",
+  "lcId": 759,
+  "premium": true,
+  "title": "Employee Free Time"
+ },
+ "equal-row-and-column-pairs": {
+  "difficulty": "Medium",
+  "lcId": 2352,
+  "premium": false,
+  "title": "Equal Row and Column Pairs"
+ },
+ "factorial-trailing-zeroes": {
+  "difficulty": "Medium",
+  "lcId": 172,
+  "premium": false,
+  "title": "Factorial Trailing Zeroes"
+ },
+ "find-a-peak-element-ii": {
+  "difficulty": "Medium",
+  "lcId": 1901,
+  "premium": false,
+  "title": "Find a Peak Element II"
+ },
+ "find-k-pairs-with-smallest-sums": {
+  "difficulty": "Medium",
+  "lcId": 373,
+  "premium": false,
+  "title": "Find K Pairs with Smallest Sums"
+ },
+ "find-the-celebrity": {
+  "difficulty": "Medium",
+  "lcId": 277,
+  "premium": true,
+  "title": "Find the Celebrity"
+ },
+ "find-the-highest-altitude": {
+  "difficulty": "Easy",
+  "lcId": 1732,
+  "premium": false,
+  "title": "Find the Highest Altitude"
+ },
+ "find-the-index-of-the-first-occurrence-in-a-string": {
+  "difficulty": "Easy",
+  "lcId": 28,
+  "premium": false,
+  "title": "Find the Index of the First Occurrence in a String"
+ },
+ "first-bad-version": {
+  "difficulty": "Easy",
+  "lcId": 278,
+  "premium": false,
+  "title": "First Bad Version"
+ },
+ "flatten-binary-tree-to-linked-list": {
+  "difficulty": "Medium",
+  "lcId": 114,
+  "premium": false,
+  "title": "Flatten Binary Tree to Linked List"
+ },
+ "flood-fill": {
+  "difficulty": "Easy",
+  "lcId": 733,
+  "premium": false,
+  "title": "Flood Fill"
+ },
+ "game-of-life": {
+  "difficulty": "Medium",
+  "lcId": 289,
+  "premium": false,
+  "title": "Game of Life"
+ },
+ "h-index": {
+  "difficulty": "Medium",
+  "lcId": 274,
+  "premium": false,
+  "title": "H-Index"
+ },
+ "implement-queue-using-stacks": {
+  "difficulty": "Easy",
+  "lcId": 232,
+  "premium": false,
+  "title": "Implement Queue using Stacks"
+ },
+ "implement-trie-ii-prefix-tree": {
+  "difficulty": "Medium",
+  "lcId": 1804,
+  "premium": true,
+  "title": "Implement Trie II (Prefix Tree)"
+ },
+ "increasing-triplet-subsequence": {
+  "difficulty": "Medium",
+  "lcId": 334,
+  "premium": false,
+  "title": "Increasing Triplet Subsequence"
+ },
+ "inorder-successor-in-bst": {
+  "difficulty": "Medium",
+  "lcId": 285,
+  "premium": true,
+  "title": "Inorder Successor in BST"
+ },
+ "keys-and-rooms": {
+  "difficulty": "Medium",
+  "lcId": 841,
+  "premium": false,
+  "title": "Keys and Rooms"
+ },
+ "kids-with-the-greatest-number-of-candies": {
+  "difficulty": "Easy",
+  "lcId": 1431,
+  "premium": false,
+  "title": "Kids With the Greatest Number of Candies"
+ },
+ "largest-bst-subtree": {
+  "difficulty": "Medium",
+  "lcId": 333,
+  "premium": true,
+  "title": "Largest BST Subtree"
+ },
+ "leaf-similar-trees": {
+  "difficulty": "Easy",
+  "lcId": 872,
+  "premium": false,
+  "title": "Leaf-Similar Trees"
+ },
+ "linked-list-cycle-ii": {
+  "difficulty": "Medium",
+  "lcId": 142,
+  "premium": false,
+  "title": "Linked List Cycle II"
+ },
+ "longest-palindrome": {
+  "difficulty": "Easy",
+  "lcId": 409,
+  "premium": false,
+  "title": "Longest Palindrome"
+ },
+ "longest-subarray-of-1s-after-deleting-one-element": {
+  "difficulty": "Medium",
+  "lcId": 1493,
+  "premium": false,
+  "title": "Longest Subarray of 1's After Deleting One Element"
+ },
+ "longest-substring-with-at-most-k-distinct-characters": {
+  "difficulty": "Medium",
+  "lcId": 340,
+  "premium": true,
+  "title": "Longest Substring with At Most K Distinct Characters"
+ },
+ "longest-valid-parentheses": {
+  "difficulty": "Hard",
+  "lcId": 32,
+  "premium": false,
+  "title": "Longest Valid Parentheses"
+ },
+ "longest-word-with-all-prefixes": {
+  "difficulty": "Medium",
+  "lcId": 1858,
+  "premium": true,
+  "title": "Longest Word With All Prefixes"
+ },
+ "longest-zigzag-path-in-a-binary-tree": {
+  "difficulty": "Medium",
+  "lcId": 1372,
+  "premium": false,
+  "title": "Longest ZigZag Path in a Binary Tree"
+ },
+ "lowest-common-ancestor-of-a-binary-tree": {
+  "difficulty": "Medium",
+  "lcId": 236,
+  "premium": false,
+  "title": "Lowest Common Ancestor of a Binary Tree"
+ },
+ "majority-element-ii": {
+  "difficulty": "Medium",
+  "lcId": 229,
+  "premium": false,
+  "title": "Majority Element II"
+ },
+ "making-a-large-island": {
+  "difficulty": "Hard",
+  "lcId": 827,
+  "premium": false,
+  "title": "Making A Large Island"
+ },
+ "max-consecutive-ones-iii": {
+  "difficulty": "Medium",
+  "lcId": 1004,
+  "premium": false,
+  "title": "Max Consecutive Ones III"
+ },
+ "max-number-of-k-sum-pairs": {
+  "difficulty": "Medium",
+  "lcId": 1679,
+  "premium": false,
+  "title": "Max Number of K-Sum Pairs"
+ },
+ "maximal-rectangle": {
+  "difficulty": "Hard",
+  "lcId": 85,
+  "premium": false,
+  "title": "Maximal Rectangle"
+ },
+ "maximum-average-subarray-i": {
+  "difficulty": "Easy",
+  "lcId": 643,
+  "premium": false,
+  "title": "Maximum Average Subarray I"
+ },
+ "maximum-level-sum-of-a-binary-tree": {
+  "difficulty": "Medium",
+  "lcId": 1161,
+  "premium": false,
+  "title": "Maximum Level Sum of a Binary Tree"
+ },
+ "maximum-profit-in-job-scheduling": {
+  "difficulty": "Hard",
+  "lcId": 1235,
+  "premium": false,
+  "title": "Maximum Profit in Job Scheduling"
+ },
+ "maximum-size-subarray-sum-equals-k": {
+  "difficulty": "Medium",
+  "lcId": 325,
+  "premium": true,
+  "title": "Maximum Size Subarray Sum Equals k"
+ },
+ "maximum-xor-of-two-numbers-in-an-array": {
+  "difficulty": "Medium",
+  "lcId": 421,
+  "premium": false,
+  "title": "Maximum XOR of Two Numbers in an Array"
+ },
+ "maximum-xor-with-an-element-from-array": {
+  "difficulty": "Hard",
+  "lcId": 1707,
+  "premium": false,
+  "title": "Maximum XOR With an Element From Array"
+ },
+ "median-of-a-row-wise-sorted-matrix": {
+  "difficulty": "Medium",
+  "lcId": 2387,
+  "premium": true,
+  "title": "Median of a Row Wise Sorted Matrix"
+ },
+ "minimum-absolute-difference-in-bst": {
+  "difficulty": "Easy",
+  "lcId": 530,
+  "premium": false,
+  "title": "Minimum Absolute Difference in BST"
+ },
+ "minimum-flips-to-make-a-or-b-equal-to-c": {
+  "difficulty": "Medium",
+  "lcId": 1318,
+  "premium": false,
+  "title": "Minimum Flips to Make a OR b Equal to c"
+ },
+ "minimum-genetic-mutation": {
+  "difficulty": "Medium",
+  "lcId": 433,
+  "premium": false,
+  "title": "Minimum Genetic Mutation"
+ },
+ "minimum-height-trees": {
+  "difficulty": "Medium",
+  "lcId": 310,
+  "premium": false,
+  "title": "Minimum Height Trees"
+ },
+ "minimum-knight-moves": {
+  "difficulty": "Medium",
+  "lcId": 1197,
+  "premium": true,
+  "title": "Minimum Knight Moves"
+ },
+ "minimum-number-of-arrows-to-burst-balloons": {
+  "difficulty": "Medium",
+  "lcId": 452,
+  "premium": false,
+  "title": "Minimum Number of Arrows to Burst Balloons"
+ },
+ "nearest-exit-from-entrance-in-maze": {
+  "difficulty": "Medium",
+  "lcId": 1926,
+  "premium": false,
+  "title": "Nearest Exit from Entrance in Maze"
+ },
+ "next-greater-element-ii": {
+  "difficulty": "Medium",
+  "lcId": 503,
+  "premium": false,
+  "title": "Next Greater Element II"
+ },
+ "next-permutation": {
+  "difficulty": "Medium",
+  "lcId": 31,
+  "premium": false,
+  "title": "Next Permutation"
+ },
+ "number-of-distinct-islands": {
+  "difficulty": "Medium",
+  "lcId": 694,
+  "premium": true,
+  "title": "Number of Distinct Islands"
+ },
+ "number-of-distinct-substrings-in-a-string": {
+  "difficulty": "Medium",
+  "lcId": 1698,
+  "premium": true,
+  "title": "Number of Distinct Substrings in a String"
+ },
+ "number-of-islands-ii": {
+  "difficulty": "Hard",
+  "lcId": 305,
+  "premium": true,
+  "title": "Number of Islands II"
+ },
+ "number-of-operations-to-make-network-connected": {
+  "difficulty": "Medium",
+  "lcId": 1319,
+  "premium": false,
+  "title": "Number of Operations to Make Network Connected"
+ },
+ "number-of-provinces": {
+  "difficulty": "Medium",
+  "lcId": 547,
+  "premium": false,
+  "title": "Number of Provinces"
+ },
+ "number-of-recent-calls": {
+  "difficulty": "Easy",
+  "lcId": 933,
+  "premium": false,
+  "title": "Number of Recent Calls"
+ },
+ "number-of-substrings-containing-all-three-characters": {
+  "difficulty": "Medium",
+  "lcId": 1358,
+  "premium": false,
+  "title": "Number of Substrings Containing All Three Characters"
+ },
+ "odd-even-linked-list": {
+  "difficulty": "Medium",
+  "lcId": 328,
+  "premium": false,
+  "title": "Odd Even Linked List"
+ },
+ "palindrome-pairs": {
+  "difficulty": "Hard",
+  "lcId": 336,
+  "premium": false,
+  "title": "Palindrome Pairs"
+ },
+ "palindrome-partitioning-ii": {
+  "difficulty": "Hard",
+  "lcId": 132,
+  "premium": false,
+  "title": "Palindrome Partitioning II"
+ },
+ "path-sum-ii": {
+  "difficulty": "Medium",
+  "lcId": 113,
+  "premium": false,
+  "title": "Path Sum II"
+ },
+ "path-sum-iii": {
+  "difficulty": "Medium",
+  "lcId": 437,
+  "premium": false,
+  "title": "Path Sum III"
+ },
+ "populating-next-right-pointers-in-each-node-ii": {
+  "difficulty": "Medium",
+  "lcId": 117,
+  "premium": false,
+  "title": "Populating Next Right Pointers in Each Node II"
+ },
+ "random-pick-with-weight": {
+  "difficulty": "Medium",
+  "lcId": 528,
+  "premium": false,
+  "title": "Random Pick with Weight"
+ },
+ "ransom-note": {
+  "difficulty": "Easy",
+  "lcId": 383,
+  "premium": false,
+  "title": "Ransom Note"
+ },
+ "recover-binary-search-tree": {
+  "difficulty": "Medium",
+  "lcId": 99,
+  "premium": false,
+  "title": "Recover Binary Search Tree"
+ },
+ "remove-duplicates-from-sorted-list-ii": {
+  "difficulty": "Medium",
+  "lcId": 82,
+  "premium": false,
+  "title": "Remove Duplicates from Sorted List II"
+ },
+ "reverse-pairs": {
+  "difficulty": "Hard",
+  "lcId": 493,
+  "premium": false,
+  "title": "Reverse Pairs"
+ },
+ "reverse-vowels-of-a-string": {
+  "difficulty": "Easy",
+  "lcId": 345,
+  "premium": false,
+  "title": "Reverse Vowels of a String"
+ },
+ "reverse-words-in-a-string": {
+  "difficulty": "Medium",
+  "lcId": 151,
+  "premium": false,
+  "title": "Reverse Words in a String"
+ },
+ "search-a-2d-matrix-ii": {
+  "difficulty": "Medium",
+  "lcId": 240,
+  "premium": false,
+  "title": "Search a 2D Matrix II"
+ },
+ "search-in-a-binary-search-tree": {
+  "difficulty": "Easy",
+  "lcId": 700,
+  "premium": false,
+  "title": "Search in a Binary Search Tree"
+ },
+ "shortest-palindrome": {
+  "difficulty": "Hard",
+  "lcId": 214,
+  "premium": false,
+  "title": "Shortest Palindrome"
+ },
+ "shortest-path-to-get-food": {
+  "difficulty": "Medium",
+  "lcId": 1730,
+  "premium": true,
+  "title": "Shortest Path to Get Food"
+ },
+ "single-number-ii": {
+  "difficulty": "Medium",
+  "lcId": 137,
+  "premium": false,
+  "title": "Single Number II"
+ },
+ "single-number-iii": {
+  "difficulty": "Medium",
+  "lcId": 260,
+  "premium": false,
+  "title": "Single Number III"
+ },
+ "smallest-number-in-infinite-set": {
+  "difficulty": "Medium",
+  "lcId": 2336,
+  "premium": false,
+  "title": "Smallest Number in Infinite Set"
+ },
+ "smallest-range-covering-elements-from-k-lists": {
+  "difficulty": "Hard",
+  "lcId": 632,
+  "premium": false,
+  "title": "Smallest Range Covering Elements from K Lists"
+ },
+ "string-compression": {
+  "difficulty": "Medium",
+  "lcId": 443,
+  "premium": false,
+  "title": "String Compression"
+ },
+ "string-to-integer-atoi": {
+  "difficulty": "Medium",
+  "lcId": 8,
+  "premium": false,
+  "title": "String to Integer (atoi)"
+ },
+ "substring-with-concatenation-of-all-words": {
+  "difficulty": "Hard",
+  "lcId": 30,
+  "premium": false,
+  "title": "Substring with Concatenation of All Words"
+ },
+ "sudoku-solver": {
+  "difficulty": "Hard",
+  "lcId": 37,
+  "premium": false,
+  "title": "Sudoku Solver"
+ },
+ "sum-of-subarray-minimums": {
+  "difficulty": "Medium",
+  "lcId": 907,
+  "premium": false,
+  "title": "Sum of Subarray Minimums"
+ },
+ "sum-of-subarray-ranges": {
+  "difficulty": "Medium",
+  "lcId": 2104,
+  "premium": false,
+  "title": "Sum of Subarray Ranges"
+ },
+ "summary-ranges": {
+  "difficulty": "Easy",
+  "lcId": 228,
+  "premium": false,
+  "title": "Summary Ranges"
+ },
+ "top-k-frequent-words": {
+  "difficulty": "Medium",
+  "lcId": 692,
+  "premium": false,
+  "title": "Top K Frequent Words"
+ },
+ "total-cost-to-hire-k-workers": {
+  "difficulty": "Medium",
+  "lcId": 2462,
+  "premium": false,
+  "title": "Total Cost to Hire K Workers"
+ },
+ "two-sum-iv-input-is-a-bst": {
+  "difficulty": "Easy",
+  "lcId": 653,
+  "premium": false,
+  "title": "Two Sum IV - Input is a BST"
+ },
+ "unique-number-of-occurrences": {
+  "difficulty": "Easy",
+  "lcId": 1207,
+  "premium": false,
+  "title": "Unique Number of Occurrences"
+ },
+ "vertical-order-traversal-of-a-binary-tree": {
+  "difficulty": "Hard",
+  "lcId": 987,
+  "premium": false,
+  "title": "Vertical Order Traversal of a Binary Tree"
+ },
+ "wildcard-matching": {
+  "difficulty": "Hard",
+  "lcId": 44,
+  "premium": false,
+  "title": "Wildcard Matching"
+ },
+ "word-ladder-ii": {
+  "difficulty": "Hard",
+  "lcId": 126,
+  "premium": false,
+  "title": "Word Ladder II"
+ }
+}

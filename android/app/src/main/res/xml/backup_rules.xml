@@ -1,0 +1,9 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 11 and older: keep the LeetCode login out of backups. -->
+<full-backup-content>
+    <exclude domain="file" path="leetcode_session" />
+    <exclude domain="file" path="leetcode_login_pending.txt" />
+    <exclude domain="file" path="leetcode_login_pending.txt.part" />
+    <!-- The sign-in screen's web view keeps its cookies here. -->
+    <exclude domain="root" path="app_webview" />
+</full-backup-content>

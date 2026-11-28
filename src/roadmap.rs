@@ -195,7 +195,15 @@ pub struct Week {
     pub n: u32,
     pub title: String,
     pub groups: Vec<Group>,
+    /// One short sentence about the week's build.
     pub build: String,
+    /// Longer text for the week page: the details behind the checklist.
+    pub detail: String,
+    /// DSA patterns (names as in the DSA sheets, for example "Two Pointers")
+    /// whose solves count toward `dsa_target`. Empty means any problem.
+    pub dsa: Vec<String>,
+    /// Problems to solve during the week. 0 means the week has no DSA goal.
+    pub dsa_target: u32,
     pub project: Option<String>,
     /// Whether the week is expected to end with a GitHub push.
     pub ship: bool,
@@ -209,6 +217,9 @@ impl Default for Week {
             title: String::new(),
             groups: Vec::new(),
             build: String::new(),
+            detail: String::new(),
+            dsa: Vec::new(),
+            dsa_target: 0,
             project: None,
             ship: true,
             links: Vec::new(),
@@ -425,6 +436,19 @@ mod tests {
     fn short_status_lists_are_filled_in() {
         let rm = Roadmap::parse(r#"{"id":"x","title":"t","outreach":{"statuses":["A","","C"]},"months":[{"weeks":[{"n":1}]}]}"#).unwrap();
         assert_eq!(rm.outreach.status_names(), ["A", "Replied", "C", "Won", "Closed"]);
+    }
+
+    #[test]
+    fn dsa_goal_fields_are_optional() {
+        // A roadmap from before 0.3.0 has none of them.
+        let old = Roadmap::parse(r#"{"id":"x","title":"t","months":[{"weeks":[{"n":1,"build":"b"}]}]}"#).unwrap();
+        let week = old.week(1).unwrap().week;
+        assert!(week.dsa.is_empty() && week.dsa_target == 0 && week.detail.is_empty());
+        let new = Roadmap::parse(r#"{"id":"x","title":"t","months":[{"weeks":[{"n":1,"dsa":["Trees"],"dsaTarget":15,"detail":"More"}]}]}"#).unwrap();
+        let week = new.week(1).unwrap().week;
+        assert_eq!((week.dsa.as_slice(), week.dsa_target, week.detail.as_str()), (&["Trees".to_string()][..], 15, "More"));
+        // The freelancing roadmap has no DSA goals.
+        assert!(Roadmap::default_roadmap().weeks().iter().all(|w| w.week.dsa_target == 0));
     }
 
     #[test]

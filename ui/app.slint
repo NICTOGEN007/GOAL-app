@@ -5,6 +5,7 @@ import { TodayPage } from "today.slint";
 import { RoadmapPage } from "roadmap.slint";
 import { WeekPage } from "week.slint";
 import { ProjectsPage } from "projects.slint";
+import { DsaPage } from "dsa.slint";
 import { OutreachPage } from "outreach.slint";
 import { ProgressPage } from "progress.slint";
 import { SettingsPage } from "settings.slint";
@@ -55,7 +56,7 @@ component NavItem {
 }
 
 component NavBar {
-    property <length> item-width: (self.width - 12px) / 5;
+    property <length> item-width: (self.width - 12px) / 6;
     height: 68px;
     Rectangle {
         border-radius: 28px;
@@ -89,6 +90,7 @@ component NavBar {
             { icon: Icons.rocket, label: "Projects" },
             { icon: Icons.send, label: Store.tracker-label },
             { icon: Icons.chart, label: "Progress" },
+            { icon: Icons.list, label: "DSA" },
         ]: NavItem {
             icon: item.icon;
             label: item.label;
@@ -109,7 +111,7 @@ export component AppWindow inherits Window {
     property <bool> started: false;
     property <bool> ready: Store.onboarded && self.started;
     property <bool> covered: Nav.page != 0;
-    property <color> glow: Nav.tab == 3 ? Theme.m3 : Nav.tab == 4 ? Theme.accent : Theme.month-color(max(Store.today.month-n, 1));
+    property <color> glow: Nav.tab == 3 ? Theme.m3 : Nav.tab == 4 ? Theme.accent : Nav.tab == 5 ? Theme.m2 : Theme.month-color(max(Store.today.month-n, 1));
 
     title: "Roadmap";
     preferred-width: 412px;
@@ -201,6 +203,15 @@ export component AppWindow inherits Window {
                 top-inset: root.top;
                 bottom-inset: root.bottom;
                 opacity: Nav.tab == 4 ? 1 : 0;
+                visible: self.opacity > 0;
+                animate opacity { duration: 200ms; }
+            }
+
+            DsaPage {
+                active: root.ready && Nav.tab == 5;
+                top-inset: root.top;
+                bottom-inset: root.bottom;
+                opacity: Nav.tab == 5 ? 1 : 0;
                 visible: self.opacity > 0;
                 animate opacity { duration: 200ms; }
             }

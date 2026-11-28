@@ -43,6 +43,14 @@ export struct TodayVM {
     push-hint: string,
     push-hint-url: string,
     due-hint: string,
+    // DSA: streak in days, problems solved today, and the focus week's goal
+    // (target 0 means the week has none)
+    dsa-streak: int,
+    dsa-today: int,
+    dsa-done: int,
+    dsa-target: int,
+    // "Arrays & Hashing, Two Pointers", or "any problem"
+    dsa-patterns: string,
 }
 
 export struct TopicRow {
@@ -78,6 +86,9 @@ export struct WeekCard {
     shipped: bool,
     project: string,
     month-last: bool,
+    // problems solved in the week's patterns during its dates, and the goal (0 = none)
+    dsa-done: int,
+    dsa-target: int,
 }
 
 export struct WeekDetail {
@@ -102,6 +113,11 @@ export struct WeekDetail {
     critical: bool,
     critical-text: string,
     has-github-user: bool,
+    // longer text behind the checklist
+    detail: string,
+    dsa-done: int,
+    dsa-target: int,
+    dsa-patterns: string,
 }
 
 export struct LinkRow {
@@ -225,6 +241,87 @@ export struct CourseRow {
     weeks: string,
 }
 
+export struct DsaVM {
+    sheet-id: string,
+    sheet-title: string,
+    sheet-source: string,
+    done: int,
+    total: int,
+    progress: float,
+    easy-done: int,
+    easy-total: int,
+    medium-done: int,
+    medium-total: int,
+    hard-done: int,
+    hard-total: int,
+    // days in a row with at least one solve, and solves today
+    streak: int,
+    today: int,
+    // solved since the fresh start, split by difficulty (other = in no sheet)
+    solved-total: int,
+    solved-easy: int,
+    solved-medium: int,
+    solved-hard: int,
+    solved-other: int,
+    // "Fresh start 28 Nov"
+    since-label: string,
+    // LeetCode
+    lc-connected: bool,
+    lc-user: string,
+    // "Synced 2 min ago", "Log in again for a full sync", an error, or ""
+    lc-status: string,
+    lc-warning: bool,
+    lc-syncing: bool,
+    // "LeetCode total 61 (30 easy, 25 medium, 6 hard)", or ""
+    lc-lifetime: string,
+    // next unsolved problem (in the focus week's patterns if it has any); empty slug if none
+    next-slug: string,
+    next-title: string,
+    next-difficulty: int,
+    next-pattern: string,
+    next-url: string,
+    next-video: string,
+}
+
+export struct DsaSheetChip {
+    id: string,
+    title: string,
+    short: string,
+    done: int,
+    total: int,
+    active: bool,
+}
+
+// One line of the problem list: a section header or a problem.
+export struct DsaRow {
+    header: bool,
+    // header: "<sheet>/<index>"; problem: the slug
+    key: string,
+    title: string,
+    // 0 easy, 1 medium, 2 hard
+    difficulty: int,
+    // header: progress of the section
+    done: int,
+    total: int,
+    open: bool,
+    solved: bool,
+    // solved by a sync (not ticked by hand)
+    synced: bool,
+    // not on LeetCode (or only by hand): a sync cannot tick it
+    manual-only: bool,
+    premium: bool,
+    pattern: string,
+    url: string,
+    video: string,
+}
+
+// One day of the solve heatmap, oldest first, 7 per week starting Monday.
+export struct HeatCell {
+    count: int,
+    today: bool,
+    future: bool,
+}
+
 export struct StartOption {
     title: string,
     sub: string,
@@ -271,7 +368,7 @@ export global Nav {
     in-out property <int> input-week;
     in-out property <int> input-tick: 0;
 
-    // confirm sheet: 0 reset, 1 restore backup, 2 load roadmap, 3 switch roadmap
+    // confirm sheet: 0 reset, 1 restore backup, 2 load roadmap, 3 switch roadmap, 4 reset the DSA log
     in-out property <int> confirm-kind;
     in-out property <string> confirm-title;
     in-out property <string> confirm-text;
@@ -363,6 +460,11 @@ export global Store {
 
     in property <SettingsVM> settings;
 
+    in property <DsaVM> dsa;
+    in property <[DsaSheetChip]> dsa-sheets;
+    in property <[DsaRow]> dsa-rows;
+    in property <[HeatCell]> dsa-heat;
+
     in property <int> celebrate-tick;
     in property <bool> celebrating;
     in property <string> celebrate-title;
@@ -403,4 +505,11 @@ export global Store {
     callback confirm-accepted(int);
     callback open-url(string);
     callback switch-roadmap(string);
+
+    callback select-sheet(string);
+    callback toggle-section(string);
+    callback toggle-solved(string);
+    callback sync-leetcode();
+    callback leetcode-login();
+    callback leetcode-logout();
 }

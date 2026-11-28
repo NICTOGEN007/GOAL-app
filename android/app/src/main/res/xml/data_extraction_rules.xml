@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Android 12 and newer: keep the LeetCode login out of cloud backups and device transfers. -->
+<data-extraction-rules>
+    <cloud-backup>
+        <exclude domain="file" path="leetcode_session" />
+        <exclude domain="file" path="leetcode_login_pending.txt" />
+        <exclude domain="file" path="leetcode_login_pending.txt.part" />
+        <exclude domain="root" path="app_webview" />
+    </cloud-backup>
+    <device-transfer>
+        <exclude domain="file" path="leetcode_session" />
+        <exclude domain="file" path="leetcode_login_pending.txt" />
+        <exclude domain="file" path="leetcode_login_pending.txt.part" />
+        <exclude domain="root" path="app_webview" />
+    </device-transfer>
+</data-extraction-rules>

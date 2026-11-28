@@ -256,6 +256,21 @@ export component WeekPage inherits Rectangle {
                             wrap: word-wrap;
                         }
 
+                        if d.dsa-target > 0: Text {
+                            text: "DSA: \{d.dsa-done} of \{d.dsa-target} solved this week (\{d.dsa-patterns})";
+                            font-size: 13.5px;
+                            font-weight: 600;
+                            color: d.dsa-done >= d.dsa-target ? Theme.accent : Theme.text-2;
+                            wrap: word-wrap;
+                        }
+
+                        if d.detail != "": Text {
+                            text: d.detail;
+                            font-size: 13px;
+                            color: Theme.text-3;
+                            wrap: word-wrap;
+                        }
+
                         PillButton {
                             text: d.build-done ? "Done" : "Mark as done";
                             icon: Icons.check;
