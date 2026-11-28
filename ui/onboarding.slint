@@ -56,24 +56,6 @@ export component Onboarding inherits Rectangle {
         background: Theme.bg;
     }
 
-    Rectangle {
-        width: 560px;
-        height: 560px;
-        x: -180px;
-        y: -260px;
-        background: @radial-gradient(circle, Theme.grape.with-alpha(0.28) 0%, Theme.grape.with-alpha(0) 70%);
-        opacity: min(root.t * 2, 1);
-    }
-
-    Rectangle {
-        width: 480px;
-        height: 480px;
-        x: root.width - 220px;
-        y: root.height - 420px;
-        background: @radial-gradient(circle, Theme.pink.with-alpha(0.2) 0%, Theme.pink.with-alpha(0) 70%);
-        opacity: min(root.t * 2, 1);
-    }
-
     TouchArea { }
 
     Flickable {

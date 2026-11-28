@@ -14,10 +14,14 @@ component Rating {
         background: Theme.surface-3;
     }
 
+    // One third of the real width, so the highlight sits under its word even
+    // when the layout stretches the control.
+    property <length> segment: (root.width - 6px) / 3;
+
     Rectangle {
-        x: root.value * 60px + 3px;
+        x: root.value * root.segment + 3px;
         y: 3px;
-        width: 60px;
+        width: root.segment;
         height: 32px;
         border-radius: 16px;
         background: root.value == 0 ? Theme.surface : root.value == 1 ? root.tone.with-alpha(0.5) : root.tone;
@@ -28,20 +32,26 @@ component Rating {
         animate background { duration: 200ms; }
     }
 
-    HorizontalLayout {
-        padding: 3px;
-        for name[i] in root.names: Rectangle {
-            Text {
-                text: name;
-                font-size: 12px;
-                font-weight: 800;
-                color: root.value == i ? (i == 2 ? Theme.on-candy : Theme.text) : Theme.text-3;
-            }
+    // Fixed thirds rather than a layout, which would size each cell to its word.
+    for name[i] in root.names: Rectangle {
+        x: 3px + i * root.segment;
+        y: 3px;
+        width: root.segment;
+        height: 32px;
+        Text {
+            width: 100%;
+            height: 100%;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            text: name;
+            font-size: 12px;
+            font-weight: 800;
+            color: root.value == i ? (i == 2 ? Theme.on-candy : Theme.text) : Theme.text-3;
+        }
 
-            TouchArea {
-                clicked => {
-                    root.picked(i);
-                }
+        TouchArea {
+            clicked => {
+                root.picked(i);
             }
         }
     }
@@ -307,11 +317,6 @@ export component ProgressPage inherits Rectangle {
                 t: root.t;
                 index: 1;
                 Card {
-                    Rectangle {
-                        border-radius: parent.border-radius;
-                        background: @linear-gradient(135deg, Theme.mint.with-alpha(0.16) 0%, Theme.mint.with-alpha(0) 55%);
-                    }
-
                     VerticalLayout {
                         padding: 20px;
                         spacing: 20px;

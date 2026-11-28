@@ -490,11 +490,6 @@ export component TodayPage inherits Rectangle {
                 t: root.t;
                 index: 4;
                 Card {
-                    Rectangle {
-                        border-radius: parent.border-radius;
-                        background: @linear-gradient(135deg, root.tone.with-alpha(0.18) 0%, root.tone.with-alpha(0.0) 60%);
-                    }
-
                     Tap {
                         radius: parent.border-radius;
                         clicked => {

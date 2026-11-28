@@ -80,12 +80,6 @@ export component WeekPage inherits Rectangle {
         background: Theme.bg;
     }
 
-    Rectangle {
-        height: 320px;
-        y: root.top-inset + 30px;
-        background: @linear-gradient(180deg, root.tone.with-alpha(0.14) 0%, root.tone.with-alpha(0) 100%);
-    }
-
     // swallow touches that miss everything else
     TouchArea { }
 
