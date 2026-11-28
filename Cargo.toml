@@ -12,6 +12,17 @@ crate-type = ["cdylib", "rlib"]
 name = "roadmap-desktop"
 path = "src/main.rs"
 
+# A headless renderer for design work: `cargo run --features preview --bin roadmap-preview`.
+# It draws the app with Slint's software renderer, with no window, so a script
+# can take screenshots at the phone's size.
+[[bin]]
+name = "roadmap-preview"
+path = "src/bin/preview.rs"
+required-features = ["preview"]
+
+[features]
+preview = ["slint/renderer-software"]
+
 [dependencies]
 slint = { version = "1.18", default-features = false, features = ["std", "compat-1-2"] }
 serde = { version = "1", features = ["derive"] }

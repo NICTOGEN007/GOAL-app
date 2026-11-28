@@ -27,6 +27,10 @@ enum Step {
     Switch(String),
     /// Log an entry: `name|channel|note|deadline`.
     Add(String),
+    /// Resize the window (logical pixels).
+    Size(f32, f32),
+    /// Open the detail page of week n.
+    Week(u32),
     Quit,
 }
 
@@ -68,7 +72,10 @@ fn script() -> Vec<Step> {
         Wait(600),
         Tab(2),
         Wait(1600),
-        Shot("08-projects".into()),
+        Shot("08-dsa".into()),
+        Scroll(-900.0),
+        Wait(500),
+        Shot("08-dsa-lower".into()),
         Tab(3),
         Wait(1600),
         Shot("09-outreach".into()),
@@ -121,6 +128,11 @@ fn parse(text: &str) -> Vec<Step> {
             "sheet" => steps.push(Step::Sheet(num(arg) as i32)),
             "edit" => steps.push(Step::Edit(num(arg) as i32)),
             "scroll" => steps.push(Step::Scroll(num(arg))),
+            "week" => steps.push(Step::Week(num(arg) as u32)),
+            "size" => {
+                let (w, h) = arg.split_once(',').unwrap_or(("412", "915"));
+                steps.push(Step::Size(num(w), num(h)));
+            }
             "tap" => {
                 let (x, y) = arg.split_once(',').unwrap_or(("0", "0"));
                 steps.push(Step::Tap(num(x), num(y)));
@@ -178,6 +190,8 @@ fn next(weak: slint::Weak<AppWindow>, steps: Rc<Vec<Step>>, index: Rc<Cell<usize
             ui.window().dispatch_event(WindowEvent::PointerMoved { position });
             ui.window().dispatch_event(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y: *dy });
         }
+        Step::Size(w, h) => ui.window().set_size(slint::LogicalSize::new(*w, *h)),
+        Step::Week(n) => with_app(|a| a.open_week(*n)),
         Step::Do(f) => with_app(|a| f(a)),
         Step::Switch(id) => with_app(|a| a.shot_switch(id)),
         Step::Add(text) => with_app(|a| {
