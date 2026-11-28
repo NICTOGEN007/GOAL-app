@@ -28,10 +28,10 @@ component Sheet inherits Rectangle {
         width: root.width;
         height: lay.preferred-height + 30px;
         y: root.open ? root.height - self.height + 30px - root.keyboard : root.height + 10px;
-        border-top-left-radius: 32px;
-        border-top-right-radius: 32px;
+        border-top-left-radius: 36px;
+        border-top-right-radius: 36px;
         background: Theme.surface;
-        border-width: 1px;
+        border-width: 2px;
         border-color: Theme.line-strong;
         animate y {
             duration: 440ms;
@@ -61,7 +61,7 @@ component Sheet inherits Rectangle {
                 text: root.title;
                 font-family: Theme.display;
                 font-size: 22px;
-                font-weight: 700;
+                font-weight: 800;
                 color: Theme.text;
                 wrap: word-wrap;
             }
@@ -73,12 +73,13 @@ component Sheet inherits Rectangle {
 component TimeChip inherits Rectangle {
     in property <string> text;
     callback tapped();
-    height: 54px;
-    border-radius: 18px;
-    background: Theme.surface-2;
-    border-width: 1px;
-    border-color: Theme.line;
-    transform-scale: ta.pressed ? 0.93 : 1;
+    height: 58px;
+    border-radius: 20px;
+    background: Theme.surface-3;
+    drop-shadow-color: Theme.surface-3.darker(0.5);
+    drop-shadow-offset-y: ta.pressed ? 0px : 4px;
+    drop-shadow-blur: 0px;
+    transform-scale: ta.pressed ? 0.95 : 1;
     animate transform-scale {
         duration: 180ms;
         easing: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -93,7 +94,7 @@ component TimeChip inherits Rectangle {
         text: root.text;
         font-family: Theme.display;
         font-size: 17px;
-        font-weight: 700;
+        font-weight: 800;
         color: Theme.text;
     }
 }
@@ -208,13 +209,12 @@ export component Sheets inherits Rectangle {
         }
 
         Flickable {
-            height: 34px;
+            height: 38px;
             content-width: chips.preferred-width;
             chips := HorizontalLayout {
                 spacing: 8px;
                 for c[i] in Store.channels: Chip {
-                    height: 34px;
-                    border-radius: 17px;
+                    height: 38px;
                     text: c;
                     tone: root.channel == i ? Theme.m3 : Theme.text-2;
                     selected: root.channel == i;
@@ -280,10 +280,10 @@ export component Sheets inherits Rectangle {
         VerticalLayout {
             spacing: 8px;
             for s[i] in Store.statuses: Rectangle {
-                height: 50px;
-                border-radius: 16px;
+                height: 54px;
+                border-radius: 18px;
                 background: root.editing.status == i ? Theme.status-color(i).with-alpha(0.16) : Theme.surface-2;
-                border-width: 1px;
+                border-width: 2px;
                 border-color: root.editing.status == i ? Theme.status-color(i).with-alpha(0.5) : Theme.line;
                 animate background, border-color { duration: 180ms; }
                 Tap {
@@ -311,7 +311,7 @@ export component Sheets inherits Rectangle {
                         text: s;
                         vertical-alignment: center;
                         font-size: 15px;
-                        font-weight: 600;
+                        font-weight: 700;
                         color: Theme.text;
                     }
                 }

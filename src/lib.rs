@@ -109,6 +109,8 @@ pub struct App {
     last_schedule: String,
     last_day: chrono::NaiveDate,
     ticker: slint::Timer,
+    /// Keeps "Synced 2 min ago" and the greeting current while the app stays open.
+    clock_timer: slint::Timer,
     toast_timer: slint::Timer,
     celebrate_timer: slint::Timer,
 }
@@ -149,6 +151,7 @@ impl App {
             last_schedule: String::new(),
             last_day: platform::today(),
             ticker: slint::Timer::default(),
+            clock_timer: slint::Timer::default(),
             toast_timer: slint::Timer::default(),
             celebrate_timer: slint::Timer::default(),
         }
@@ -202,6 +205,7 @@ impl App {
         store.set_statuses(strings(self.rm.outreach.status_names()));
         store.set_tracker_label(self.rm.outreach.tab.as_str().into());
 
+        store.set_greeting(vm::greeting(chrono::Timelike::hour(&platform::now_local())).into());
         store.set_today(vm::today(&plan, &self.hits, &dsa));
         sync(&m.today_topics, vm::today_topics(&plan));
         sync(&m.days, vm::days(&plan));
@@ -1131,6 +1135,7 @@ pub fn start(platform: Platform) -> AppWindow {
         app.write_schedule();
         app.auto_check_github();
         app.auto_sync_leetcode();
+        app.clock_timer.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(60), || with_app(|a| a.refresh()));
     }
     ui
 }

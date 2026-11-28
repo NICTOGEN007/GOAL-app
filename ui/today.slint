@@ -1,80 +1,39 @@
 import { Theme, Icons } from "theme.slint";
 import { Store, Nav, TodayVM } from "store.slint";
-import { Icon, Ring, Reveal, Card, Tap, PillButton, IconButton, Chip, Bar, Label, TopicItem, IconTile } from "widgets.slint";
-
-component DayColumn {
-    in property <string> label;
-    in property <float> hours;
-    in property <float> target;
-    in property <bool> today;
-    in property <bool> future;
-    in property <float> t: 1;
-    property <length> track: 62px;
-    property <float> shown: hours;
-    animate shown {
-        duration: 600ms;
-        easing: cubic-bezier(0.22, 1, 0.36, 1);
-    }
-    VerticalLayout {
-        spacing: 8px;
-        Rectangle {
-            height: root.track;
-            // what the routine suggests for the day
-            Rectangle {
-                width: 22px;
-                height: max(6px, root.track * min(root.target, 4) / 4);
-                y: parent.height - self.height;
-                border-radius: 7px;
-                background: Theme.surface-3;
-                opacity: root.future ? 0.55 : 1;
-            }
-
-            Rectangle {
-                width: 22px;
-                height: root.shown <= 0 ? 0px : max(6px, root.track * min(root.shown, 4) / 4) * root.t;
-                y: parent.height - self.height;
-                border-radius: 7px;
-                background: root.shown >= root.target && root.target > 0 ? Theme.accent : Theme.accent.with-alpha(0.55);
-            }
-        }
-
-        Text {
-            text: root.label;
-            horizontal-alignment: center;
-            font-size: 11.5px;
-            font-weight: root.today ? 700 : 500;
-            color: root.today ? Theme.text : Theme.text-3;
-        }
-    }
-}
+import { Icon, Ring, Reveal, Card, Tile, Tap, PillButton, IconButton, Chip, Label, IconTile, CountUp, Flame } from "widgets.slint";
 
 component StatusPill inherits Rectangle {
     in property <string> text;
     in property <bool> done;
     in property <color> tone: Theme.accent;
-    height: 30px;
-    border-radius: 15px;
-    background: done ? tone.with-alpha(0.16) : Theme.surface-3;
+    height: 28px;
+    border-radius: 14px;
+    background: done ? tone : Theme.surface-3;
     horizontal-stretch: 0;
     animate background { duration: 220ms; }
     HorizontalLayout {
-        padding-left: 9px;
-        padding-right: 12px;
-        spacing: 6px;
+        padding-left: 8px;
+        padding-right: 10px;
+        spacing: 5px;
         VerticalLayout {
             alignment: center;
             Rectangle {
-                width: 14px;
-                height: 14px;
-                border-radius: 7px;
-                border-width: root.done ? 0px : 1.5px;
+                width: 15px;
+                height: 15px;
+                border-radius: 7.5px;
+                border-width: root.done ? 0px : 2px;
                 border-color: Theme.text-3;
-                background: root.done ? root.tone : transparent;
+                background: root.done ? Theme.on-candy.with-alpha(0.2) : transparent;
                 Icon {
                     source: Icons.check;
-                    size: 10px;
-                    tint: Theme.on-accent;
+                    size: 11px;
+                    tint: Theme.on-candy;
                     opacity: root.done ? 1 : 0;
+                    transform-scale: root.done ? 1 : 0.2;
+                    animate transform-scale {
+                        duration: 340ms;
+                        easing: cubic-bezier(0.34, 1.7, 0.64, 1);
+                    }
                 }
             }
         }
@@ -83,8 +42,8 @@ component StatusPill inherits Rectangle {
             text: root.text;
             vertical-alignment: center;
             font-size: 12.5px;
-            font-weight: 600;
-            color: root.done ? root.tone : Theme.text-2;
+            font-weight: 800;
+            color: root.done ? Theme.on-candy : Theme.text-2;
         }
     }
 }
@@ -96,13 +55,14 @@ export component TodayPage inherits Rectangle {
     property <float> t: 0;
     property <TodayVM> vm: Store.today;
     property <color> tone: Theme.month-color(max(vm.month-n, 1));
-    property <bool> running: vm.phase == 2;
+    property <color> next-tone: Theme.candy(Store.dsa.next-tone);
+    property <bool> lit: root.active && Nav.page == 0;
     states [
         shown when root.active: {
             t: 1;
             in {
                 animate t {
-                    duration: 1000ms;
+                    duration: 1100ms;
                     easing: linear;
                 }
             }
@@ -110,15 +70,16 @@ export component TodayPage inherits Rectangle {
     ]
     Flickable {
         content-width: root.width;
-        content := VerticalLayout {
+        VerticalLayout {
             width: root.width;
             padding-left: Theme.pad;
             padding-right: Theme.pad;
             padding-top: root.top-inset + 16px;
-            padding-bottom: root.bottom-inset + 124px;
-            spacing: 14px;
+            padding-bottom: root.bottom-inset + 130px;
+            spacing: 16px;
             alignment: start;
 
+            // ---- greeting ----
             Reveal {
                 t: root.t;
                 index: 0;
@@ -126,27 +87,32 @@ export component TodayPage inherits Rectangle {
                     spacing: 10px;
                     VerticalLayout {
                         alignment: center;
+                        spacing: 1px;
+                        Text {
+                            text: Store.greeting;
+                            font-family: Theme.display;
+                            font-size: 30px;
+                            font-weight: 800;
+                            color: Theme.text;
+                            overflow: elide;
+                        }
+
                         Label {
                             text: vm.date-label;
+                            overflow: elide;
                         }
                     }
 
-                    Rectangle { }
-
-                    if vm.streak > 0: VerticalLayout {
+                    VerticalLayout {
                         alignment: center;
-                        Chip {
-                            text: vm.streak == 1 ? "1 week" : "\{vm.streak} weeks";
-                            tone: Theme.m3;
-                            icon: Icons.flame;
-                        }
-                    }
-                    IconButton {
-                        icon: Icons.settings;
-                        tint: Theme.text-2;
-                        size: 40px;
-                        tapped => {
-                            Nav.page = 2;
+                        horizontal-stretch: 0;
+                        IconButton {
+                            icon: Icons.settings;
+                            tint: Theme.text-2;
+                            size: 46px;
+                            tapped => {
+                                Nav.page = 2;
+                            }
                         }
                     }
                 }
@@ -156,44 +122,41 @@ export component TodayPage inherits Rectangle {
             if vm.phase == 1: Reveal {
                 t: root.t;
                 index: 1;
-                VerticalLayout {
-                    spacing: 14px;
-                    VerticalLayout {
-                        spacing: 6px;
-                        Label {
-                            text: "STARTING SOON";
-                            color: Theme.accent;
-                        }
-
-                        Text {
-                            text: vm.days-to-start == 1 ? "Starts tomorrow" : "Starts in \{vm.days-to-start} days";
-                            font-family: Theme.display;
-                            font-size: 32px;
-                            font-weight: 700;
-                            color: Theme.text;
-                            wrap: word-wrap;
-                        }
-
-                        Text {
-                            text: vm.start-label;
-                            font-size: 14px;
-                            color: Theme.text-2;
-                        }
-                    }
-
-                    Card {
+                Card {
+                    background: Theme.sky.with-alpha(0.14);
+                    border-color: Theme.sky.with-alpha(0.5);
+                    HorizontalLayout {
+                        padding: 16px;
+                        spacing: 14px;
                         VerticalLayout {
-                            padding: 20px;
-                            spacing: 10px;
-                            Label {
-                                text: "THE RULE";
+                            alignment: center;
+                            horizontal-stretch: 0;
+                            IconTile {
+                                icon: Icons.rocket;
+                                tone: Theme.sky;
+                                solid: true;
+                                size: 52px;
+                            }
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            spacing: 2px;
+                            Text {
+                                text: vm.days-to-start == 1 ? "Starts tomorrow" : "Starts in \{vm.days-to-start} days";
+                                font-family: Theme.display;
+                                font-size: 23px;
+                                font-weight: 800;
+                                color: Theme.text;
+                                overflow: elide;
                             }
 
                             Text {
-                                text: Store.rule;
-                                font-size: 16px;
-                                color: Theme.text;
-                                wrap: word-wrap;
+                                text: vm.start-label;
+                                font-size: 14px;
+                                font-weight: 600;
+                                color: Theme.text-2;
+                                overflow: elide;
                             }
                         }
                     }
@@ -205,16 +168,18 @@ export component TodayPage inherits Rectangle {
                 t: root.t;
                 index: 1;
                 Card {
-                    background: Theme.m2.with-alpha(0.10);
-                    border-color: Theme.m2.with-alpha(0.25);
+                    background: Theme.grape.with-alpha(0.14);
+                    border-color: Theme.grape.with-alpha(0.5);
                     VerticalLayout {
-                        padding: 20px;
+                        padding: 18px;
                         spacing: 14px;
                         HorizontalLayout {
                             spacing: 14px;
                             IconTile {
                                 icon: Icons.grad;
-                                tone: Theme.m2;
+                                tone: Theme.grape;
+                                solid: true;
+                                size: 52px;
                             }
 
                             VerticalLayout {
@@ -222,13 +187,13 @@ export component TodayPage inherits Rectangle {
                                 spacing: 2px;
                                 Label {
                                     text: "EXAM MODE";
-                                    color: Theme.m2;
+                                    color: Theme.grape;
                                 }
 
                                 Text {
                                     text: "Revision only";
-                                    font-size: 19px;
-                                    font-weight: 700;
+                                    font-size: 20px;
+                                    font-weight: 800;
                                     color: Theme.text;
                                 }
                             }
@@ -236,14 +201,16 @@ export component TodayPage inherits Rectangle {
 
                         Text {
                             text: "The plan is paused and every later week moves back. " + vm.resume-label;
-                            font-size: 14.5px;
+                            font-size: 14px;
+                            font-weight: 600;
                             color: Theme.text-2;
                             wrap: word-wrap;
                         }
 
                         PillButton {
                             text: "Exams are over, resume";
-                            tone: Theme.m2;
+                            tone: Theme.grape;
+                            on-tone: Theme.on-candy;
                             tapped => {
                                 Store.set-exam-mode(false);
                             }
@@ -257,26 +224,30 @@ export component TodayPage inherits Rectangle {
                 t: root.t;
                 index: 1;
                 Card {
+                    background: Theme.yellow.with-alpha(0.12);
+                    border-color: Theme.yellow.with-alpha(0.5);
                     VerticalLayout {
-                        padding: 22px;
+                        padding: 20px;
                         spacing: 12px;
                         IconTile {
                             icon: Icons.trophy;
-                            tone: Theme.accent;
-                            size: 52px;
+                            tone: Theme.yellow;
+                            solid: true;
+                            size: 56px;
                         }
 
                         Text {
-                            text: "12 weeks done";
+                            text: "\{vm.week-count} weeks done";
                             font-family: Theme.display;
-                            font-size: 30px;
-                            font-weight: 700;
+                            font-size: 28px;
+                            font-weight: 800;
                             color: Theme.text;
                         }
 
                         Text {
                             text: "The plan's dates have passed. " + vm.finish-label;
-                            font-size: 14.5px;
+                            font-size: 14px;
+                            font-weight: 600;
                             color: Theme.text-2;
                             wrap: word-wrap;
                         }
@@ -292,36 +263,236 @@ export component TodayPage inherits Rectangle {
                 }
             }
 
-            // ---- week header ----
-            if vm.phase == 2 || vm.phase == 3 || vm.phase == 1: Reveal {
+            // ---- streak and today ----
+            if vm.phase != 0: Reveal {
                 t: root.t;
                 index: 2;
-                VerticalLayout {
-                    spacing: 6px;
-                    Label {
-                        text: (vm.phase == 2 ? "" : "UP NEXT · ") + "WEEK \{vm.week-n} OF \{vm.week-count} · MONTH \{vm.month-n}" + (vm.extended ? " · CATCH-UP" : "");
-                        color: root.tone;
+                HorizontalLayout {
+                    spacing: 14px;
+                    Tile {
+                        tone: Theme.orange;
+                        horizontal-stretch: 1;
+                        preferred-width: 0px;
+                        height: 148px;
+                        Tap {
+                            radius: 28px;
+                            clicked => {
+                                Nav.tab = 2;
+                            }
+                        }
+
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 4px;
+                            alignment: space-between;
+                            HorizontalLayout {
+                                alignment: start;
+                                Flame {
+                                    size: 34px;
+                                    lit: root.lit && vm.dsa-streak > 0;
+                                    tint: vm.dsa-streak > 0 ? Theme.on-candy : Theme.on-candy.with-alpha(0.45);
+                                }
+                            }
+
+                            VerticalLayout {
+                                spacing: -2px;
+                                HorizontalLayout {
+                                    alignment: start;
+                                    CountUp {
+                                        value: vm.dsa-streak;
+                                        size: 40px;
+                                        color: Theme.on-candy;
+                                    }
+                                }
+
+                                Text {
+                                    text: "day streak";
+                                    font-size: 14px;
+                                    font-weight: 800;
+                                    color: Theme.on-candy.with-alpha(0.8);
+                                }
+                            }
+                        }
                     }
 
-                    Text {
-                        text: vm.week-title;
-                        font-family: Theme.display;
-                        font-size: vm.phase == 2 ? 32px : 24px;
-                        font-weight: 700;
-                        color: Theme.text;
-                        wrap: word-wrap;
+                    Tile {
+                        tone: Theme.sky;
+                        horizontal-stretch: 1;
+                        preferred-width: 0px;
+                        height: 148px;
+                        Tap {
+                            radius: 28px;
+                            clicked => {
+                                Nav.tab = 2;
+                            }
+                        }
+
+                        VerticalLayout {
+                            padding: 16px;
+                            spacing: 4px;
+                            alignment: space-between;
+                            HorizontalLayout {
+                                alignment: start;
+                                Icon {
+                                    source: Icons.check;
+                                    size: 34px;
+                                    tint: Theme.on-candy;
+                                }
+                            }
+
+                            VerticalLayout {
+                                spacing: -2px;
+                                HorizontalLayout {
+                                    alignment: start;
+                                    CountUp {
+                                        value: vm.dsa-today;
+                                        size: 40px;
+                                        color: Theme.on-candy;
+                                    }
+                                }
+
+                                Text {
+                                    text: "solved today";
+                                    font-size: 14px;
+                                    font-weight: 800;
+                                    color: Theme.on-candy.with-alpha(0.8);
+                                }
+                            }
+                        }
                     }
                 }
             }
 
-            // ---- week ring ----
-            if vm.phase != 0 && vm.phase != 4: Reveal {
+            // ---- next problem ----
+            if vm.phase != 0 && Store.dsa.next-slug != "": Reveal {
                 t: root.t;
                 index: 3;
                 Card {
+                    border-color: root.next-tone.with-alpha(0.55);
+                    VerticalLayout {
+                        padding: 20px;
+                        padding-bottom: 16px;
+                        spacing: 14px;
+                        HorizontalLayout {
+                            spacing: 14px;
+                            IconTile {
+                                icon: Icons.patterns[Store.dsa.next-icon];
+                                tone: root.next-tone;
+                                solid: true;
+                                size: 56px;
+                            }
+
+                            VerticalLayout {
+                                alignment: center;
+                                spacing: 2px;
+                                Label {
+                                    text: "NEXT PROBLEM";
+                                    color: root.next-tone;
+                                }
+
+                                Text {
+                                    text: Store.dsa.next-pattern;
+                                    font-size: 14px;
+                                    font-weight: 700;
+                                    color: Theme.text-2;
+                                    overflow: elide;
+                                }
+                            }
+                        }
+
+                        Text {
+                            text: Store.dsa.next-title;
+                            font-family: Theme.display;
+                            font-size: 23px;
+                            font-weight: 800;
+                            color: Theme.text;
+                            wrap: word-wrap;
+                        }
+
+                        HorizontalLayout {
+                            alignment: start;
+                            spacing: 8px;
+                            Chip {
+                                text: Theme.difficulty-name(Store.dsa.next-difficulty);
+                                tone: Theme.difficulty(Store.dsa.next-difficulty);
+                            }
+
+                            if Store.dsa.next-video != "": Chip {
+                                text: "Video";
+                                icon: Icons.video;
+                                tone: Theme.text-2;
+                                tappable: true;
+                                tapped => {
+                                    Store.open-url(Store.dsa.next-video);
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 12px;
+                            PillButton {
+                                horizontal-stretch: 1;
+                                preferred-width: 0px;
+                                text: "Solve";
+                                icon: Icons.play;
+                                tapped => {
+                                    Store.open-url(Store.dsa.next-url);
+                                }
+                            }
+
+                            PillButton {
+                                horizontal-stretch: 1;
+                                preferred-width: 0px;
+                                text: "Done";
+                                icon: Icons.check;
+                                primary: false;
+                                tapped => {
+                                    Store.toggle-solved(Store.dsa.next-slug);
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
+            if vm.phase != 0 && Store.dsa.next-slug == "": Reveal {
+                t: root.t;
+                index: 3;
+                Card {
+                    background: Theme.mint.with-alpha(0.12);
+                    border-color: Theme.mint.with-alpha(0.5);
+                    HorizontalLayout {
+                        padding: 18px;
+                        spacing: 14px;
+                        IconTile {
+                            icon: Icons.trophy;
+                            tone: Theme.mint;
+                            solid: true;
+                            size: 52px;
+                        }
+
+                        VerticalLayout {
+                            alignment: center;
+                            Text {
+                                text: "Every problem in " + Store.dsa.sheet-title + " is solved";
+                                font-size: 16px;
+                                font-weight: 800;
+                                color: Theme.text;
+                                wrap: word-wrap;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- this week ----
+            if vm.phase == 1 || vm.phase == 2 || vm.phase == 3: Reveal {
+                t: root.t;
+                index: 4;
+                Card {
                     Rectangle {
                         border-radius: parent.border-radius;
-                        background: @linear-gradient(135deg, root.tone.with-alpha(0.16) 0%, root.tone.with-alpha(0.0) 55%);
+                        background: @linear-gradient(135deg, root.tone.with-alpha(0.18) 0%, root.tone.with-alpha(0.0) 60%);
                     }
 
                     Tap {
@@ -332,80 +503,58 @@ export component TodayPage inherits Rectangle {
                     }
 
                     HorizontalLayout {
-                        padding: 20px;
-                        spacing: 20px;
+                        padding: 16px;
+                        spacing: 14px;
                         VerticalLayout {
                             alignment: center;
+                            horizontal-stretch: 0;
                             Ring {
-                                size: 112px;
-                                thickness: 11px;
+                                size: 64px;
+                                thickness: 9px;
                                 progress: vm.week-progress * min(root.t * 2, 1);
                                 color: root.tone;
-                                VerticalLayout {
-                                    alignment: center;
-                                    Text {
-                                        text: "\{Math.round(vm.week-progress * 100)}%";
-                                        horizontal-alignment: center;
-                                        font-family: Theme.display;
-                                        font-size: 27px;
-                                        font-weight: 700;
-                                        color: Theme.text;
-                                    }
-
-                                    Text {
-                                        text: "\{vm.week-done} of \{vm.week-total}";
-                                        horizontal-alignment: center;
-                                        font-size: 11.5px;
-                                        color: Theme.text-3;
-                                    }
+                                Text {
+                                    text: "\{Math.round(vm.week-progress * 100)}%";
+                                    horizontal-alignment: center;
+                                    vertical-alignment: center;
+                                    font-family: Theme.display;
+                                    font-size: 18px;
+                                    font-weight: 800;
+                                    color: Theme.text;
                                 }
                             }
                         }
 
                         VerticalLayout {
                             alignment: center;
-                            spacing: 12px;
-                            VerticalLayout {
-                                spacing: 3px;
+                            spacing: 6px;
+                            HorizontalLayout {
+                                spacing: 8px;
                                 Label {
-                                    text: "THIS WEEK";
+                                    text: (vm.phase == 2 ? "THIS WEEK " : "UP NEXT · WEEK ") + vm.week-n;
+                                    color: root.tone;
+                                    overflow: elide;
                                 }
 
                                 Text {
-                                    text: vm.week-dates;
-                                    font-size: 15px;
-                                    font-weight: 600;
-                                    color: Theme.text;
+                                    horizontal-stretch: 0;
+                                    text: "Open week ›";
+                                    font-size: 13px;
+                                    font-weight: 800;
+                                    color: root.tone;
                                 }
                             }
 
-                            VerticalLayout {
-                                spacing: 6px;
-                                HorizontalLayout {
-                                    Text {
-                                        text: "Topics";
-                                        font-size: 12.5px;
-                                        color: Theme.text-2;
-                                    }
-
-                                    Text {
-                                        text: "\{vm.topics-done}/\{vm.topics-total}";
-                                        horizontal-alignment: right;
-                                        font-size: 12.5px;
-                                        font-weight: 600;
-                                        color: Theme.text;
-                                    }
-                                }
-
-                                Bar {
-                                    height: 6px;
-                                    value: vm.topics-total == 0 ? 0 : vm.topics-done / vm.topics-total;
-                                    fill: root.tone;
-                                }
+                            Text {
+                                text: vm.week-title;
+                                font-size: 17px;
+                                font-weight: 800;
+                                color: Theme.text;
+                                wrap: word-wrap;
                             }
 
                             HorizontalLayout {
-                                spacing: 8px;
+                                spacing: 6px;
                                 alignment: start;
                                 StatusPill {
                                     text: "Build";
@@ -418,6 +567,11 @@ export component TodayPage inherits Rectangle {
                                     done: vm.shipped;
                                     tone: root.tone;
                                 }
+                                if vm.dsa-target > 0: StatusPill {
+                                    text: "DSA \{vm.dsa-done}/\{vm.dsa-target}";
+                                    done: vm.dsa-done >= vm.dsa-target;
+                                    tone: root.tone;
+                                }
                             }
                         }
                     }
@@ -427,57 +581,60 @@ export component TodayPage inherits Rectangle {
             // ---- today's block ----
             if vm.phase == 2: Reveal {
                 t: root.t;
-                index: 4;
+                index: 5;
                 Card {
                     VerticalLayout {
-                        padding: 20px;
-                        spacing: 16px;
+                        padding: 16px;
+                        spacing: 14px;
                         HorizontalLayout {
                             spacing: 14px;
                             IconTile {
                                 icon: vm.mission-kind == 0 ? Icons.book : vm.mission-kind == 1 ? Icons.coffee : vm.mission-kind == 2 ? Icons.hammer : Icons.rocket;
                                 tone: Theme.kind-color(vm.mission-kind);
+                                solid: true;
                                 size: 48px;
                             }
 
                             VerticalLayout {
                                 alignment: center;
-                                spacing: 3px;
-                                Label {
-                                    text: vm.mission-label;
-                                    color: Theme.kind-color(vm.mission-kind);
+                                spacing: 1px;
+                                Text {
+                                    text: vm.mission-kind == 0 ? "Learn today" : vm.mission-kind == 1 ? "Rest day" : vm.mission-kind == 2 ? "Build today" : "Polish and push";
+                                    font-size: 17px;
+                                    font-weight: 800;
+                                    color: Theme.text;
+                                    overflow: elide;
                                 }
 
                                 Text {
                                     text: vm.mission-title;
-                                    font-size: 18px;
-                                    font-weight: 700;
-                                    color: Theme.text;
-                                    wrap: word-wrap;
+                                    font-size: 13px;
+                                    font-weight: 600;
+                                    color: Theme.text-2;
+                                    overflow: elide;
                                 }
                             }
                         }
 
-                        Text {
-                            text: vm.mission-detail;
-                            font-size: 14.5px;
-                            color: Theme.text-2;
-                            wrap: word-wrap;
-                        }
-
                         HorizontalLayout {
-                            spacing: 10px;
+                            spacing: 12px;
                             PillButton {
                                 horizontal-stretch: 1;
+                                preferred-width: 0px;
+                                compact: true;
                                 text: Store.timer-running ? "Stop  " + Store.timer-text : "Start focus";
                                 icon: Store.timer-running ? Icons.stop : Icons.play;
-                                tone: Store.timer-running ? Theme.m3 : Theme.accent;
+                                tone: Store.timer-running ? Theme.orange : Theme.accent;
+                                on-tone: Theme.on-candy;
                                 tapped => {
                                     Store.toggle-timer();
                                 }
                             }
 
                             PillButton {
+                                horizontal-stretch: 1;
+                                preferred-width: 0px;
+                                compact: true;
                                 text: "Log time";
                                 icon: Icons.clock;
                                 primary: false;
@@ -493,19 +650,20 @@ export component TodayPage inherits Rectangle {
             // ---- push detected on GitHub ----
             if vm.push-hint != "" && vm.phase == 2: Reveal {
                 t: root.t;
-                index: 5;
+                index: 6;
                 Card {
-                    background: Theme.accent.with-alpha(0.08);
-                    border-color: Theme.accent.with-alpha(0.22);
+                    background: Theme.mint.with-alpha(0.12);
+                    border-color: Theme.mint.with-alpha(0.45);
                     HorizontalLayout {
                         padding: 16px;
                         spacing: 12px;
                         VerticalLayout {
                             alignment: center;
+                            horizontal-stretch: 0;
                             Icon {
                                 source: Icons.git;
-                                tint: Theme.accent;
-                                size: 20px;
+                                tint: Theme.mint;
+                                size: 22px;
                             }
                         }
 
@@ -513,15 +671,18 @@ export component TodayPage inherits Rectangle {
                             text: vm.push-hint;
                             vertical-alignment: center;
                             font-size: 14px;
+                            font-weight: 700;
                             color: Theme.text;
                             wrap: word-wrap;
                         }
 
                         VerticalLayout {
                             alignment: center;
+                            horizontal-stretch: 0;
                             PillButton {
                                 compact: true;
                                 text: "Log it";
+                                on-tone: Theme.on-candy;
                                 tapped => {
                                     Store.set-ship(vm.week-n, vm.push-hint-url);
                                 }
@@ -531,61 +692,15 @@ export component TodayPage inherits Rectangle {
                 }
             }
 
-            // ---- DSA ----
-            if vm.phase != 0: Reveal {
-                t: root.t;
-                index: 5;
-                Card {
-                    Tap {
-                        radius: 26px;
-                        clicked => {
-                            Nav.tab = 5;
-                        }
-                    }
-
-                    HorizontalLayout {
-                        padding: 16px;
-                        spacing: 12px;
-                        VerticalLayout {
-                            alignment: center;
-                            Icon {
-                                source: Icons.list;
-                                tint: Theme.accent;
-                                size: 20px;
-                            }
-                        }
-
-                        VerticalLayout {
-                            alignment: center;
-                            spacing: 2px;
-                            Text {
-                                text: "DSA: \{vm.dsa-today} solved today · " + (vm.dsa-streak == 1 ? "1 day streak" : "\{vm.dsa-streak} day streak");
-                                font-size: 14px;
-                                font-weight: 600;
-                                color: Theme.text;
-                                wrap: word-wrap;
-                            }
-
-                            if vm.dsa-target > 0: Text {
-                                text: "This week: \{vm.dsa-done} of \{vm.dsa-target} (\{vm.dsa-patterns})";
-                                font-size: 13px;
-                                color: Theme.text-3;
-                                wrap: word-wrap;
-                            }
-                        }
-                    }
-                }
-            }
-
             // ---- application due soon ----
             if vm.due-hint != "" && vm.phase != 0: Reveal {
                 t: root.t;
-                index: 5;
+                index: 6;
                 Card {
-                    background: Theme.warn.with-alpha(0.07);
-                    border-color: Theme.warn.with-alpha(0.22);
+                    background: Theme.yellow.with-alpha(0.12);
+                    border-color: Theme.yellow.with-alpha(0.45);
                     Tap {
-                        radius: 26px;
+                        radius: parent.border-radius;
                         clicked => {
                             Nav.tab = 3;
                         }
@@ -596,18 +711,19 @@ export component TodayPage inherits Rectangle {
                         spacing: 12px;
                         VerticalLayout {
                             alignment: center;
+                            horizontal-stretch: 0;
                             Icon {
                                 source: Icons.calendar;
-                                tint: Theme.warn;
-                                size: 20px;
+                                tint: Theme.yellow;
+                                size: 22px;
                             }
                         }
 
                         Text {
                             text: vm.due-hint;
                             vertical-alignment: center;
-                            font-size: 14px;
-                            font-weight: 600;
+                            font-size: 14.5px;
+                            font-weight: 800;
                             color: Theme.text;
                             wrap: word-wrap;
                         }
@@ -618,29 +734,30 @@ export component TodayPage inherits Rectangle {
             // ---- behind ----
             if vm.behind > 0 && vm.phase == 2: Reveal {
                 t: root.t;
-                index: 5;
+                index: 6;
                 Card {
-                    background: Theme.warn.with-alpha(0.07);
-                    border-color: Theme.warn.with-alpha(0.22);
+                    background: Theme.yellow.with-alpha(0.12);
+                    border-color: Theme.yellow.with-alpha(0.45);
                     VerticalLayout {
-                        padding: 18px;
+                        padding: 16px;
                         spacing: 12px;
                         HorizontalLayout {
                             spacing: 12px;
                             VerticalLayout {
                                 alignment: center;
+                                horizontal-stretch: 0;
                                 Icon {
                                     source: Icons.alert;
-                                    tint: Theme.warn;
-                                    size: 20px;
+                                    tint: Theme.yellow;
+                                    size: 22px;
                                 }
                             }
 
                             Text {
                                 text: vm.behind-text;
                                 vertical-alignment: center;
-                                font-size: 15.5px;
-                                font-weight: 700;
+                                font-size: 15px;
+                                font-weight: 800;
                                 color: Theme.text;
                                 wrap: word-wrap;
                             }
@@ -649,6 +766,7 @@ export component TodayPage inherits Rectangle {
                         if vm.defer-text != "": Text {
                             text: vm.defer-text;
                             font-size: 13.5px;
+                            font-weight: 600;
                             color: Theme.text-2;
                             wrap: word-wrap;
                         }
@@ -659,7 +777,8 @@ export component TodayPage inherits Rectangle {
                                 compact: true;
                                 text: "Defer Week \{vm.defer-week}";
                                 icon: Icons.skip;
-                                tone: Theme.warn;
+                                tone: Theme.yellow;
+                                on-tone: Theme.on-candy;
                                 tapped => {
                                     Store.defer-week(vm.defer-week);
                                 }
@@ -675,132 +794,6 @@ export component TodayPage inherits Rectangle {
                             }
                         }
                     }
-                }
-            }
-
-            // ---- next topics ----
-            if Store.today-topics.length > 0 && vm.phase != 4: Reveal {
-                t: root.t;
-                index: 6;
-                Card {
-                    VerticalLayout {
-                        padding-top: 18px;
-                        padding-bottom: 10px;
-                        padding-left: 18px;
-                        padding-right: 18px;
-                        spacing: 4px;
-                        HorizontalLayout {
-                            Label {
-                                text: "NEXT UP";
-                                vertical-alignment: center;
-                            }
-
-                            Rectangle {
-                                horizontal-stretch: 0;
-                                width: all.preferred-width + 8px;
-                                height: 28px;
-                                all := Text {
-                                    text: "All topics";
-                                    font-size: 13px;
-                                    font-weight: 600;
-                                    color: root.tone;
-                                    vertical-alignment: center;
-                                    horizontal-alignment: right;
-                                    width: 100%;
-                                }
-
-                                TouchArea {
-                                    clicked => {
-                                        Store.open-week(vm.week-n);
-                                    }
-                                }
-                            }
-                        }
-
-                        for row in Store.today-topics: TopicItem {
-                            text: row.text;
-                            done: row.done;
-                            tone: root.tone;
-                            toggled => {
-                                Store.toggle-topic(row.key);
-                            }
-                        }
-                    }
-                }
-            }
-
-            // ---- hours ----
-            if vm.phase != 0: Reveal {
-                t: root.t;
-                index: 7;
-                Card {
-                    VerticalLayout {
-                        padding: 20px;
-                        spacing: 16px;
-                        HorizontalLayout {
-                            VerticalLayout {
-                                spacing: 2px;
-                                Label {
-                                    text: "HOURS THIS WEEK";
-                                }
-
-                                HorizontalLayout {
-                                    alignment: start;
-                                    spacing: 6px;
-                                    Text {
-                                        text: vm.hours-label;
-                                        font-family: Theme.display;
-                                        font-size: 34px;
-                                        font-weight: 700;
-                                        color: Theme.text;
-                                    }
-
-                                    VerticalLayout {
-                                        alignment: end;
-                                        padding-bottom: 7px;
-                                        Text {
-                                            text: "of \{vm.budget-min}–\{vm.budget-max} h";
-                                            font-size: 14px;
-                                            color: Theme.text-3;
-                                        }
-                                    }
-                                }
-                            }
-
-                            VerticalLayout {
-                                alignment: start;
-                                horizontal-stretch: 0;
-                                Chip {
-                                    text: vm.hours-week >= vm.budget-min ? "Budget met" : "\{Math.round((vm.budget-min - vm.hours-week) * 10) / 10} h to go";
-                                    tone: vm.hours-week >= vm.budget-min ? Theme.accent : Theme.text-2;
-                                }
-                            }
-                        }
-
-                        HorizontalLayout {
-                            spacing: 6px;
-                            for day in Store.days: DayColumn {
-                                label: day.label;
-                                hours: day.hours;
-                                target: day.target;
-                                today: day.today;
-                                future: day.future;
-                                t: min(root.t * 1.4, 1);
-                            }
-                        }
-                    }
-                }
-            }
-
-            if vm.phase == 2: Reveal {
-                t: root.t;
-                index: 8;
-                Text {
-                    text: Store.rule;
-                    font-size: 13px;
-                    color: Theme.text-3;
-                    wrap: word-wrap;
-                    horizontal-alignment: center;
                 }
             }
         }

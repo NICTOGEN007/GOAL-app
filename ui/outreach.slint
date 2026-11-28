@@ -1,6 +1,6 @@
 import { Theme, Icons } from "theme.slint";
 import { Store, Nav, OutreachRow, OutreachVM } from "store.slint";
-import { Icon, Ring, Reveal, Card, Tap, PillButton, Chip, Bar, Label, PageTitle, Stat, Check, IconTile } from "widgets.slint";
+import { Icon, Ring, Reveal, Card, Tap, PillButton, Chip, Bar, Label, PageTitle, Stat, StatRow, Check, IconTile } from "widgets.slint";
 
 component MessageItem {
     in property <OutreachRow> o;
@@ -23,7 +23,7 @@ component MessageItem {
                 Text {
                     text: o.name;
                     font-size: 15.5px;
-                    font-weight: 600;
+                    font-weight: 700;
                     color: Theme.text;
                     overflow: elide;
                 }
@@ -126,7 +126,7 @@ export component OutreachPage inherits Rectangle {
                                         horizontal-alignment: center;
                                         font-family: Theme.display;
                                         font-size: 32px;
-                                        font-weight: 700;
+                                        font-weight: 800;
                                         color: Theme.text;
                                     }
 
@@ -149,7 +149,7 @@ export component OutreachPage inherits Rectangle {
                                 Text {
                                     text: vm.sent >= vm.target ? "Target reached" : "\{vm.target - vm.sent} to go";
                                     font-size: 19px;
-                                    font-weight: 700;
+                                    font-weight: 800;
                                     color: Theme.text;
                                 }
 
@@ -161,11 +161,11 @@ export component OutreachPage inherits Rectangle {
                             }
                         }
 
-                        HorizontalLayout {
+                        StatRow {
                             Stat {
                                 value: vm.replied;
                                 label: vm.stat-replied;
-                                tone: Theme.m1;
+                                tone: Theme.sky;
                             }
 
                             Stat {
@@ -200,7 +200,7 @@ export component OutreachPage inherits Rectangle {
                     background: vm.client ? Theme.accent.with-alpha(0.08) : Theme.surface;
                     border-color: vm.client ? Theme.accent.with-alpha(0.4) : Theme.line;
                     Tap {
-                        radius: 26px;
+                        radius: 28px;
                         clicked => {
                             Store.toggle-client();
                         }
@@ -220,7 +220,7 @@ export component OutreachPage inherits Rectangle {
                             Text {
                                 text: vm.goal-title;
                                 font-size: 16px;
-                                font-weight: 700;
+                                font-weight: 800;
                                 color: Theme.text;
                             }
 

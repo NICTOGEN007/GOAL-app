@@ -175,6 +175,15 @@ fn mission(plan: &Plan, n: u32) -> (i32, String, String, String) {
     (kind_code(&r.kind), label, title, detail)
 }
 
+/// "Good morning", "Good afternoon" or "Good evening" for an hour of the day (0 to 23).
+pub fn greeting(hour: u32) -> &'static str {
+    match hour {
+        5..=11 => "Good morning",
+        12..=17 => "Good afternoon",
+        _ => "Good evening",
+    }
+}
+
 /// "Arrays & Hashing, Two Pointers", or "any problem" for a goal that counts every solve.
 pub fn dsa_patterns_text(patterns: &[String]) -> String {
     if patterns.is_empty() {
@@ -430,7 +439,12 @@ pub fn projects(plan: &Plan) -> Vec<ProjectCard> {
                     done += 1;
                 }
             }
+            let next = match (0..stages).find(|i| !plan.st.stage_done(&p.id, *i)) {
+                Some(i) => format!("Next: {}", rm.project_stages[i]),
+                None => "All steps done".to_string(),
+            };
             ProjectCard {
+                next: s(next),
                 id: s(&p.id),
                 n: i as i32 + 1,
                 week: p.week as i32,
@@ -600,7 +614,7 @@ pub fn explains(rm: &Roadmap, st: &State) -> Vec<ExplainRow> {
             rows.push(ExplainRow {
                 rating: st.explain.get(&key).copied().unwrap_or(0) as i32,
                 key: s(key),
-                text: s(format!("Explain: {}", text.to_lowercase())),
+                text: s(format!("Explain: {text}")),
                 month: mi as i32 + 1,
             });
         }
@@ -816,6 +830,30 @@ mod tests {
         NaiveDate::from_ymd_opt(y, m, day).unwrap()
     }
 
+    #[test]
+    fn greetings_follow_the_hour() {
+        assert_eq!(greeting(4), "Good evening");
+        assert_eq!(greeting(5), "Good morning");
+        assert_eq!(greeting(11), "Good morning");
+        assert_eq!(greeting(12), "Good afternoon");
+        assert_eq!(greeting(17), "Good afternoon");
+        assert_eq!(greeting(18), "Good evening");
+        assert_eq!(greeting(23), "Good evening");
+    }
+
+    #[test]
+    fn explain_labels_keep_their_capitals() {
+        let rm = Roadmap::parse(crate::roadmap::INTERNSHIP_ROADMAP).unwrap();
+        let st = State::fresh(&rm);
+        let rows = explains(&rm, &st);
+        assert!(!rows.is_empty());
+        let source: Vec<&String> = rm.months.iter().flat_map(|m| m.explain.iter()).collect();
+        assert_eq!(rows.len(), source.len());
+        for (row, text) in rows.iter().zip(source) {
+            assert_eq!(row.text.as_str(), format!("Explain: {text}"));
+        }
+    }
+
     /// An empty DSA log, for tests that are about something else.
     fn no_dsa() -> DsaView<'static> {
         let state: &'static crate::dsa::DsaState = Box::leak(Box::new(crate::dsa::DsaState::new(d(2026, 11, 1))));
@@ -918,6 +956,22 @@ mod tests {
         assert_eq!(ship_dots(&plan)[0].state, 1);
         assert_eq!(ship_dots(&plan)[11].state, 4);
         assert_eq!(projects(&plan)[0].bits, 31);
+    }
+
+    #[test]
+    fn a_project_card_names_its_next_step() {
+        let rm = Roadmap::default_roadmap();
+        let mut st = State::fresh(&rm);
+        st.start = Some(d(2026, 11, 9));
+        let first = |st: &State| projects(&Plan::new(&rm, st, d(2026, 11, 12)))[0].next.to_string();
+        assert_eq!(first(&st), format!("Next: {}", rm.project_stages[0]));
+        st.toggle_stage("p1", 0, 5);
+        st.toggle_stage("p1", 1, 5);
+        assert_eq!(first(&st), format!("Next: {}", rm.project_stages[2]));
+        for i in 2..5 {
+            st.toggle_stage("p1", i, 5);
+        }
+        assert_eq!(first(&st), "All steps done");
     }
 
     fn applications() -> (Roadmap, State) {

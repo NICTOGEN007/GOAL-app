@@ -142,6 +142,8 @@ export struct ProjectCard {
     bits: int,
     done: int,
     total: int,
+    // "Next: Tests + CI", or "All steps done"
+    next: string,
 }
 
 export struct ShipDot {
@@ -281,6 +283,9 @@ export struct DsaVM {
     next-pattern: string,
     next-url: string,
     next-video: string,
+    // icon (0 to 19) and candy colour (0 to 5) of the next problem's pattern
+    next-icon: int,
+    next-tone: int,
 }
 
 export struct DsaSheetChip {
@@ -313,6 +318,9 @@ export struct DsaRow {
     pattern: string,
     url: string,
     video: string,
+    // headers: icon (0 to 19) and candy colour (0 to 5) of the pattern
+    icon: int,
+    tone: int,
 }
 
 // One day of the solve heatmap, oldest first, 7 per week starting Monday.
@@ -422,6 +430,7 @@ export global Store {
     in property <[StartOption]> start-options;
     in property <int> start-default;
 
+    in property <string> greeting: "Hello";
     in property <TodayVM> today;
     in property <[TopicRow]> today-topics;
     in property <[DayBar]> days;

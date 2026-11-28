@@ -1,42 +1,67 @@
-import "../assets/fonts/Inter_400Regular.ttf";
-import "../assets/fonts/Inter_500Medium.ttf";
-import "../assets/fonts/Inter_600SemiBold.ttf";
-import "../assets/fonts/Inter_700Bold.ttf";
-import "../assets/fonts/SpaceGrotesk_500Medium.ttf";
-import "../assets/fonts/SpaceGrotesk_700Bold.ttf";
+import "../assets/fonts/Nunito-Regular.ttf";
+import "../assets/fonts/Nunito-SemiBold.ttf";
+import "../assets/fonts/Nunito-Bold.ttf";
+import "../assets/fonts/Nunito-ExtraBold.ttf";
 
+// "Playful + colourful": a dark indigo base with bright candy colours.
 export global Theme {
-    out property <color> bg: #08090d;
-    out property <color> surface: #12141b;
-    out property <color> surface-2: #191c25;
-    out property <color> surface-3: #232733;
-    out property <color> line: #ffffff12;
-    out property <color> line-strong: #ffffff24;
-    out property <color> text: #f3f5f9;
-    out property <color> text-2: #a4acbe;
-    out property <color> text-3: #6a7287;
-    out property <color> accent: #c6f35e;
-    out property <color> on-accent: #0c1004;
-    out property <color> m1: #62c6ff;
-    out property <color> m2: #b79cff;
-    out property <color> m3: #ffb067;
-    out property <color> good: #57e3a0;
-    out property <color> warn: #ffc857;
-    out property <color> bad: #ff6b81;
-    out property <string> display: "Space Grotesk";
-    out property <string> body: "Inter";
-    out property <length> pad: 20px;
+    out property <color> bg: #15122b;
+    out property <color> surface: #211d40;
+    out property <color> surface-2: #2b2652;
+    out property <color> surface-3: #382f66;
+    out property <color> line: #ffffff14;
+    out property <color> line-strong: #ffffff26;
+    out property <color> text: #f7f4ff;
+    out property <color> text-2: #bdb6e6;
+    out property <color> text-3: #8f87c2;
 
+    // candy colours
+    out property <color> pink: #ff6b9a;
+    out property <color> yellow: #ffd84d;
+    out property <color> sky: #5cc8ff;
+    out property <color> mint: #6ff0a6;
+    out property <color> grape: #b18cff;
+    out property <color> orange: #ff9f43;
+
+    // the main action colour, and the text that sits on candy colours
+    out property <color> accent: mint;
+    out property <color> on-accent: #0d2b1b;
+    out property <color> on-candy: #1d1740;
+
+    out property <color> m1: sky;
+    out property <color> m2: grape;
+    out property <color> m3: orange;
+    out property <color> good: mint;
+    out property <color> warn: yellow;
+    out property <color> bad: pink;
+
+    out property <string> display: "Nunito";
+    out property <string> body: "Nunito";
+    out property <length> pad: 20px;
+    // height of the darker edge under chunky buttons and tiles
+    out property <length> edge: 4px;
+
+    // 0 pink, 1 yellow, 2 sky, 3 mint, 4 grape, 5 orange
+    pure public function candy(i: int) -> color {
+        return i == 0 ? self.pink : i == 1 ? self.yellow : i == 2 ? self.sky : i == 3 ? self.mint : i == 4 ? self.grape : self.orange;
+    }
+    // 0 easy, 1 medium, 2 hard
+    pure public function difficulty(d: int) -> color {
+        return d == 0 ? self.mint : d == 1 ? self.yellow : self.pink;
+    }
+    pure public function difficulty-name(d: int) -> string {
+        return d == 0 ? "Easy" : d == 1 ? "Medium" : "Hard";
+    }
     pure public function month-color(month: int) -> color {
-        return Math.mod(month - 1, 3) == 0 ? self.m1 : Math.mod(month - 1, 3) == 1 ? self.m2 : self.m3;
+        return Math.mod(month - 1, 3) == 0 ? self.sky : Math.mod(month - 1, 3) == 1 ? self.grape : self.orange;
     }
     // 0 learn, 1 rest, 2 build, 3 polish
     pure public function kind-color(kind: int) -> color {
-        return kind == 0 ? self.m1 : kind == 1 ? self.m2 : kind == 2 ? self.accent : self.m3;
+        return kind == 0 ? self.sky : kind == 1 ? self.grape : kind == 2 ? self.mint : self.orange;
     }
     // 0 sent, 1 replied, 2 call, 3 won, 4 closed
     pure public function status-color(status: int) -> color {
-        return status == 0 ? self.text-2 : status == 1 ? self.m1 : status == 2 ? self.m2 : status == 3 ? self.accent : self.text-3;
+        return status == 0 ? self.text-2 : status == 1 ? self.sky : status == 2 ? self.grape : status == 3 ? self.mint : self.text-3;
     }
 }
 
@@ -92,4 +117,30 @@ export global Icons {
     out property <image> briefcase: @image-url("../assets/icons/briefcase.svg");
     out property <image> file: @image-url("../assets/icons/file-text.svg");
     out property <image> history: @image-url("../assets/icons/history.svg");
+    out property <image> star: @image-url("../assets/icons/star.svg");
+    out property <image> code: @image-url("../assets/icons/code.svg");
+    out property <image> video: @image-url("../assets/icons/circle-play.svg");
+    // one per pattern, in the order `vm_dsa::pattern_style` numbers them
+    out property <[image]> patterns: [
+        @image-url("../assets/icons/puzzle.svg"),
+        @image-url("../assets/icons/brackets.svg"),
+        @image-url("../assets/icons/hash.svg"),
+        @image-url("../assets/icons/arrow-left-right.svg"),
+        @image-url("../assets/icons/scan-line.svg"),
+        @image-url("../assets/icons/layers.svg"),
+        @image-url("../assets/icons/list-ordered.svg"),
+        @image-url("../assets/icons/search.svg"),
+        @image-url("../assets/icons/link.svg"),
+        @image-url("../assets/icons/network.svg"),
+        @image-url("../assets/icons/type.svg"),
+        @image-url("../assets/icons/triangle.svg"),
+        @image-url("../assets/icons/undo-2.svg"),
+        @image-url("../assets/icons/waypoints.svg"),
+        @image-url("../assets/icons/grid-3x3.svg"),
+        @image-url("../assets/icons/coins.svg"),
+        @image-url("../assets/icons/ruler.svg"),
+        @image-url("../assets/icons/sigma.svg"),
+        @image-url("../assets/icons/binary.svg"),
+        @image-url("../assets/icons/code.svg"),
+    ];
 }

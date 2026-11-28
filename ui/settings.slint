@@ -38,7 +38,7 @@ component Row {
             Text {
                 text: root.title;
                 font-size: 15.5px;
-                font-weight: 600;
+                font-weight: 700;
                 color: Theme.text;
                 wrap: word-wrap;
             }
@@ -81,7 +81,7 @@ component RoadmapItem {
                 Text {
                     text: r.title;
                     font-size: 15.5px;
-                    font-weight: 600;
+                    font-weight: 700;
                     color: Theme.text;
                     wrap: word-wrap;
                 }
@@ -181,7 +181,7 @@ export component SettingsPage inherits Rectangle {
                     text: "Settings";
                     font-family: Theme.display;
                     font-size: 32px;
-                    font-weight: 700;
+                    font-weight: 800;
                     color: Theme.text;
                 }
             }
@@ -520,7 +520,7 @@ export component SettingsPage inherits Rectangle {
                     }
 
                     Text {
-                        text: "Fonts: Inter, Space Grotesk. Icons: Lucide.";
+                        text: "Fonts: Nunito. Icons: Lucide.";
                         horizontal-alignment: center;
                         font-size: 12.5px;
                         color: Theme.text-3;
@@ -531,10 +531,22 @@ export component SettingsPage inherits Rectangle {
         }
     }
 
+    // solid band behind the status bar, with a fade under the back button
     Rectangle {
         y: 0;
-        height: root.top-inset + 60px;
-        background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.92) 70%, Theme.bg.with-alpha(0) 100%);
+        height: root.top-inset + 70px;
+        Rectangle {
+            y: root.top-inset;
+            height: 70px;
+            background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.92) 70%, Theme.bg.with-alpha(0) 100%);
+        }
+
+        Rectangle {
+            y: 0;
+            height: root.top-inset;
+            background: Theme.bg;
+        }
+
         IconButton {
             x: Theme.pad - 4px;
             y: root.top-inset + 8px;

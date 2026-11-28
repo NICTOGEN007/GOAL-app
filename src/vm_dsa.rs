@@ -52,6 +52,58 @@ fn status_line(view: &View, conn: &Connection) -> (String, bool) {
     }
 }
 
+/// The icon and colour a pattern gets in the UI: (icon index, colour index 0 to 5).
+/// Icons: 0 puzzle (any other), 1 array, 2 hash, 3 two pointers, 4 window, 5 stack,
+/// 6 queue, 7 search, 8 linked list, 9 tree, 10 text (trie, strings), 11 heap,
+/// 12 backtracking, 13 graph, 14 grid (DP, matrix), 15 greedy, 16 intervals,
+/// 17 maths, 18 bits, 19 code.
+pub fn pattern_style(title: &str) -> (i32, i32) {
+    let t = title.to_lowercase();
+    let has = |words: &[&str]| words.iter().any(|w| t.contains(w));
+    let icon = if has(&["two pointer"]) {
+        3
+    } else if has(&["sliding window"]) {
+        4
+    } else if has(&["tree", "bst"]) {
+        9
+    } else if has(&["binary search"]) {
+        7
+    } else if has(&["linked list"]) {
+        8
+    } else if has(&["trie", "string"]) && !has(&["array"]) {
+        10
+    } else if has(&["heap", "priority"]) {
+        11
+    } else if has(&["backtrack", "recursion"]) {
+        12
+    } else if has(&["graph"]) {
+        13
+    } else if has(&["dynamic", "dp", "matrix"]) {
+        14
+    } else if has(&["greedy", "kadane"]) {
+        15
+    } else if has(&["interval"]) {
+        16
+    } else if has(&["math"]) {
+        17
+    } else if has(&["bit"]) {
+        18
+    } else if has(&["stack"]) {
+        5
+    } else if has(&["queue"]) {
+        6
+    } else if has(&["hash", "map / set"]) {
+        2
+    } else if has(&["array", "prefix"]) {
+        1
+    } else if has(&["javascript", "week"]) {
+        19
+    } else {
+        0
+    };
+    (icon, (icon * 5) % 6)
+}
+
 fn counts(p: &Progress) -> (i32, i32, i32, i32, i32, i32) {
     (p.easy.done as i32, p.easy.total as i32, p.medium.done as i32, p.medium.total as i32, p.hard.done as i32, p.hard.total as i32)
 }
@@ -110,7 +162,9 @@ pub fn dsa_vm(view: &View, plan: &Plan, conn: &Connection) -> DsaVM {
             vm.next_slug = s(slug);
             vm.next_title = s(&problem.title);
             vm.next_difficulty = problem.difficulty.code();
-            vm.next_pattern = s(problem.pattern.as_deref().unwrap_or(""));
+            let pattern = problem.pattern.as_deref().unwrap_or("");
+            vm.next_pattern = s(pattern);
+            (vm.next_icon, vm.next_tone) = pattern_style(pattern);
             vm.next_url = s(problem.link(slug));
             vm.next_video = s(problem.video_link());
         }
@@ -145,8 +199,11 @@ pub fn rows(view: &View) -> Vec<DsaRow> {
         let key = format!("{}/{}", sheet.id, i);
         let open = view.state.open_sections.contains(&key);
         let p = view.state.section_progress(view.catalog, section);
+        let (icon, tone) = pattern_style(&section.title);
         out.push(DsaRow {
             header: true,
+            icon,
+            tone,
             title: s(&section.title),
             done: p.all.done as i32,
             total: p.all.total as i32,
@@ -324,6 +381,30 @@ mod tests {
         assert_eq!(chips.iter().filter(|c| c.active).count(), 1);
         assert!(chips.iter().find(|c| c.id == "striver-sde").unwrap().active);
         assert_eq!(chips.iter().map(|c| c.total).collect::<Vec<_>>(), [150, 75, 450, 75, 75, 150, 179]);
+    }
+
+    #[test]
+    fn every_pattern_gets_an_icon_and_a_colour() {
+        assert_eq!(pattern_style("Two Pointers").0, 3);
+        assert_eq!(pattern_style("Sliding Window").0, 4);
+        assert_eq!(pattern_style("Arrays & Hashing").0, 2);
+        assert_eq!(pattern_style("Array / String").0, 1);
+        assert_eq!(pattern_style("Binary Tree - DFS").0, 9);
+        assert_eq!(pattern_style("Heap / Priority Queue").0, 11);
+        assert_eq!(pattern_style("1-D Dynamic Programming").0, 14);
+        assert_eq!(pattern_style("Stack and Queues").0, 5);
+        assert_eq!(pattern_style("Something new").0, 0);
+        let c = Catalog::bundled();
+        for sheet in &c.sheets {
+            for section in &sheet.sections {
+                let (icon, tone) = pattern_style(&section.title);
+                assert!((0..=19).contains(&icon) && (0..6).contains(&tone), "{}", section.title);
+            }
+        }
+        // Neighbouring NeetCode patterns do not share a colour unless they share an icon too.
+        let nc = c.sheet("neetcode150").unwrap();
+        let styles: Vec<(i32, i32)> = nc.sections.iter().map(|s| pattern_style(&s.title)).collect();
+        assert!(styles.windows(2).all(|w| w[0].1 != w[1].1 || w[0].0 == w[1].0), "{styles:?}");
     }
 
     #[test]

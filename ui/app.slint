@@ -4,7 +4,6 @@ import { Icon } from "widgets.slint";
 import { TodayPage } from "today.slint";
 import { RoadmapPage } from "roadmap.slint";
 import { WeekPage } from "week.slint";
-import { ProjectsPage } from "projects.slint";
 import { DsaPage } from "dsa.slint";
 import { OutreachPage } from "outreach.slint";
 import { ProgressPage } from "progress.slint";
@@ -19,20 +18,27 @@ component NavItem {
     in property <image> icon;
     in property <string> label;
     in property <bool> active;
+    in property <color> tone;
     callback tapped();
     VerticalLayout {
         alignment: center;
-        spacing: 4px;
-        HorizontalLayout {
-            alignment: center;
+        spacing: 3px;
+        Rectangle {
+            height: 28px;
             Icon {
                 source: root.icon;
-                size: 22px;
-                tint: root.active ? Theme.accent : Theme.text-3;
-                transform-scale: ta.pressed ? 0.8 : root.active ? 1.08 : 1;
+                size: 24px;
+                x: (parent.width - self.width) / 2;
+                y: root.active ? -2px : 3px;
+                tint: root.active ? root.tone : Theme.text-3;
+                transform-scale: ta.pressed ? 0.8 : root.active ? 1.18 : 1;
+                animate y {
+                    duration: 420ms;
+                    easing: cubic-bezier(0.34, 2.2, 0.64, 1);
+                }
                 animate transform-scale {
-                    duration: 260ms;
-                    easing: cubic-bezier(0.34, 1.7, 0.64, 1);
+                    duration: 360ms;
+                    easing: cubic-bezier(0.34, 2, 0.64, 1);
                 }
                 animate tint { duration: 200ms; }
             }
@@ -42,8 +48,9 @@ component NavItem {
             text: root.label;
             horizontal-alignment: center;
             font-size: 10.5px;
-            font-weight: 600;
+            font-weight: 800;
             color: root.active ? Theme.text : Theme.text-3;
+            overflow: elide;
             animate color { duration: 200ms; }
         }
     }
@@ -56,29 +63,35 @@ component NavItem {
 }
 
 component NavBar {
-    property <length> item-width: (self.width - 12px) / 6;
-    height: 68px;
+    property <length> item-width: (self.width - 12px) / 5;
+    height: 72px;
     Rectangle {
-        border-radius: 28px;
-        background: #171a22f5;
-        border-width: 1px;
+        border-radius: 32px;
+        background: Theme.surface-2;
+        border-width: 2px;
         border-color: Theme.line-strong;
-        drop-shadow-blur: 34px;
-        drop-shadow-color: #000000b0;
-        drop-shadow-offset-y: 12px;
+        drop-shadow-blur: 24px;
+        drop-shadow-color: #00000090;
+        drop-shadow-offset-y: 8px;
     }
 
     Rectangle {
-        x: 6px + Nav.tab * root.item-width + 5px;
+        x: 6px + Nav.tab * root.item-width + 4px;
         y: 8px;
-        width: root.item-width - 10px;
-        height: 52px;
-        border-radius: 21px;
-        background: Theme.accent.with-alpha(0.11);
+        width: root.item-width - 8px;
+        height: 56px;
+        border-radius: 24px;
+        background: Theme.candy(root.tab-tone(Nav.tab)).with-alpha(0.2);
         animate x {
-            duration: 420ms;
-            easing: cubic-bezier(0.34, 1.35, 0.64, 1);
+            duration: 460ms;
+            easing: cubic-bezier(0.34, 1.5, 0.64, 1);
         }
+        animate background { duration: 300ms; }
+    }
+
+    pure function tab-tone(tab: int) -> int {
+        // sky, grape, pink, orange, mint
+        return tab == 0 ? 2 : tab == 1 ? 4 : tab == 2 ? 0 : tab == 3 ? 5 : 3;
     }
 
     HorizontalLayout {
@@ -87,13 +100,13 @@ component NavBar {
         for item[i] in [
             { icon: Icons.sun, label: "Today" },
             { icon: Icons.map, label: "Roadmap" },
-            { icon: Icons.rocket, label: "Projects" },
+            { icon: Icons.list, label: "DSA" },
             { icon: Icons.send, label: Store.tracker-label },
             { icon: Icons.chart, label: "Progress" },
-            { icon: Icons.list, label: "DSA" },
         ]: NavItem {
             icon: item.icon;
             label: item.label;
+            tone: Theme.candy(root.tab-tone(i));
             active: Nav.tab == i;
             tapped => {
                 Nav.tab = i;
@@ -111,7 +124,6 @@ export component AppWindow inherits Window {
     property <bool> started: false;
     property <bool> ready: Store.onboarded && self.started;
     property <bool> covered: Nav.page != 0;
-    property <color> glow: Nav.tab == 3 ? Theme.m3 : Nav.tab == 4 ? Theme.accent : Nav.tab == 5 ? Theme.m2 : Theme.month-color(max(Store.today.month-n, 1));
 
     title: "Roadmap";
     preferred-width: 412px;
@@ -153,22 +165,18 @@ export component AppWindow inherits Window {
             }
             animate opacity { duration: 300ms; }
 
-            Rectangle {
-                width: 900px;
-                height: 900px;
-                x: (root.width - self.width) / 2;
-                y: -520px;
-                background: @radial-gradient(circle, root.glow.with-alpha(0.26) 0%, root.glow.with-alpha(0.10) 35%, root.glow.with-alpha(0) 70%);
-                animate background { duration: 600ms; }
-            }
-
             TodayPage {
                 active: root.ready && Nav.tab == 0;
                 top-inset: root.top;
                 bottom-inset: root.bottom;
                 opacity: Nav.tab == 0 ? 1 : 0;
+                x: Nav.tab == 0 ? 0px : -26px;
                 visible: self.opacity > 0;
-                animate opacity { duration: 200ms; }
+                animate opacity { duration: 240ms; }
+                animate x {
+                    duration: 380ms;
+                    easing: cubic-bezier(0.22, 1, 0.36, 1);
+                }
             }
 
             RoadmapPage {
@@ -176,17 +184,27 @@ export component AppWindow inherits Window {
                 top-inset: root.top;
                 bottom-inset: root.bottom;
                 opacity: Nav.tab == 1 ? 1 : 0;
+                x: Nav.tab == 1 ? 0px : Nav.tab > 1 ? -26px : 26px;
                 visible: self.opacity > 0;
-                animate opacity { duration: 200ms; }
+                animate opacity { duration: 240ms; }
+                animate x {
+                    duration: 380ms;
+                    easing: cubic-bezier(0.22, 1, 0.36, 1);
+                }
             }
 
-            ProjectsPage {
+            DsaPage {
                 active: root.ready && Nav.tab == 2;
                 top-inset: root.top;
                 bottom-inset: root.bottom;
                 opacity: Nav.tab == 2 ? 1 : 0;
+                x: Nav.tab == 2 ? 0px : Nav.tab > 2 ? -26px : 26px;
                 visible: self.opacity > 0;
-                animate opacity { duration: 200ms; }
+                animate opacity { duration: 240ms; }
+                animate x {
+                    duration: 380ms;
+                    easing: cubic-bezier(0.22, 1, 0.36, 1);
+                }
             }
 
             OutreachPage {
@@ -194,8 +212,13 @@ export component AppWindow inherits Window {
                 top-inset: root.top;
                 bottom-inset: root.bottom;
                 opacity: Nav.tab == 3 ? 1 : 0;
+                x: Nav.tab == 3 ? 0px : Nav.tab > 3 ? -26px : 26px;
                 visible: self.opacity > 0;
-                animate opacity { duration: 200ms; }
+                animate opacity { duration: 240ms; }
+                animate x {
+                    duration: 380ms;
+                    easing: cubic-bezier(0.22, 1, 0.36, 1);
+                }
             }
 
             ProgressPage {
@@ -203,31 +226,42 @@ export component AppWindow inherits Window {
                 top-inset: root.top;
                 bottom-inset: root.bottom;
                 opacity: Nav.tab == 4 ? 1 : 0;
+                x: Nav.tab == 4 ? 0px : 26px;
                 visible: self.opacity > 0;
-                animate opacity { duration: 200ms; }
+                animate opacity { duration: 240ms; }
+                animate x {
+                    duration: 380ms;
+                    easing: cubic-bezier(0.22, 1, 0.36, 1);
+                }
             }
 
-            DsaPage {
-                active: root.ready && Nav.tab == 5;
-                top-inset: root.top;
-                bottom-inset: root.bottom;
-                opacity: Nav.tab == 5 ? 1 : 0;
-                visible: self.opacity > 0;
-                animate opacity { duration: 200ms; }
-            }
-
-            // fade behind the status bar
+            // Solid band behind the status bar, so content never shows under the clock,
+            // with a short fade below it.
             Rectangle {
                 y: 0;
-                height: root.top + 6px;
-                background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.85) 60%, Theme.bg.with-alpha(0) 100%);
+                height: root.top;
+                background: Theme.bg;
             }
 
-            // fade under the nav bar
             Rectangle {
-                height: root.bottom + 130px;
-                y: root.height - self.height;
-                background: @linear-gradient(180deg, Theme.bg.with-alpha(0) 0%, Theme.bg.with-alpha(0.9) 55%, Theme.bg 100%);
+                y: root.top;
+                height: 18px;
+                background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0) 100%);
+            }
+
+            // Solid from the top of the nav bar down to the screen edge, with a fade above it,
+            // so nothing peeks out around or below the bar.
+            Rectangle {
+                y: root.height - root.bottom - 12px - 72px;
+                height: root.bottom + 12px + 72px;
+                background: Theme.bg;
+                opacity: root.ready ? 1 : 0;
+            }
+
+            Rectangle {
+                y: root.height - root.bottom - 12px - 72px - 44px;
+                height: 44px;
+                background: @linear-gradient(180deg, Theme.bg.with-alpha(0) 0%, Theme.bg 100%);
                 opacity: root.ready ? 1 : 0;
             }
 
