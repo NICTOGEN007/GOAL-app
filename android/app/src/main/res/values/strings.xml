@@ -16,5 +16,6 @@
     <string name="no_file_picker">No file picker is available</string>
     <string name="backup_saved">Backup saved</string>
     <string name="backup_failed">The backup could not be saved there</string>
+    <string name="login_failed">The LeetCode sign-in page could not be opened</string>
     <string name="import_failed">That file could not be read</string>
 </resources>

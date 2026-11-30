@@ -1,0 +1,1357 @@
+{
+  "id": "summer-internship-2027",
+  "title": "Summer Internship 2027",
+  "subtitle": "Dec 2026 – May 2027",
+  "overview": "Go from 100 to 300+ LeetCode problems in Python, build 2 deployed projects, send 100 applications and land a summer 2027 internship.",
+  "skills": "Main skill: data structures and algorithms in Python for interviews. Second skill: a backend and a little AI (FastAPI, PostgreSQL, React, LLM apps with evals).",
+  "rule": "DSA every weekday, build every Saturday, apply every Sunday. Every week ends with something pushed to GitHub.",
+  "budget": {
+    "minHours": 20,
+    "maxHours": 24
+  },
+  "routine": [
+    {
+      "days": [
+        1,
+        2,
+        3,
+        4
+      ],
+      "kind": "learn",
+      "title": "Learn",
+      "detail": "1.5 hours of problems, then 1 hour on the week's topic or a CS subject",
+      "hours": 2.5,
+      "label": "2.5 h"
+    },
+    {
+      "days": [
+        5
+      ],
+      "kind": "rest",
+      "title": "Rest or catch up",
+      "detail": "Rest, or catch up on anything unfinished",
+      "hours": 1.0,
+      "label": "~1 h"
+    },
+    {
+      "days": [
+        6
+      ],
+      "kind": "build",
+      "title": "Build",
+      "detail": "Work on this phase's project",
+      "hours": 6.0,
+      "label": "6 h"
+    },
+    {
+      "days": [
+        7
+      ],
+      "kind": "polish",
+      "title": "Polish and apply",
+      "detail": "LeetCode weekly contest, 6 or 7 applications, review your mistakes and push to GitHub",
+      "hours": 4.0,
+      "label": "4 h"
+    }
+  ],
+  "outcomes": [
+    "300+ problems solved, with the NeetCode 150 done",
+    "2 new deployed projects on your resume",
+    "100 applications sent",
+    "A summer 2027 internship offer"
+  ],
+  "projectStages": [
+    "Built",
+    "Tests + CI",
+    "Deployed",
+    "README + demo GIF",
+    "On resume"
+  ],
+  "projects": [
+    {
+      "id": "p1",
+      "week": 8,
+      "title": "StudyHub (full-stack)",
+      "desc": "VTU notes and question papers with full-text search and bookmarks. FastAPI, PostgreSQL and React with TypeScript, with auth, tests, CI, Docker and a live deployment. Swap the idea if you have a better one."
+    },
+    {
+      "id": "p2",
+      "week": 12,
+      "title": "JD and resume matcher (AI app)",
+      "desc": "Paste a job description and a resume: get a match score, the missing skills and reworded bullets. Embeddings plus an LLM with structured output, a 30-pair eval set, rate limits and a cost note, deployed."
+    }
+  ],
+  "profiles": [
+    "1-page resume (Overleaf), reviewed by 2 people",
+    "LinkedIn with a headline and 'open to internships'",
+    "GitHub profile README and pinned repos",
+    "LeetCode profile with 300+ problems",
+    "dsa-python repo with notes for each pattern"
+  ],
+  "outreach": {
+    "target": 100,
+    "fromMonth": 1,
+    "channels": [
+      "Careers page",
+      "LinkedIn",
+      "Wellfound",
+      "YC Work at a Startup",
+      "Internshala",
+      "Unstop",
+      "Referral",
+      "Cold email"
+    ],
+    "pricing": "Apply to big tech first, while the programmes are open. Startups hire from January to April. Ask for referrals, and cold-email founders with a link to a project.",
+    "tip": "Fill in the Deadline field. Today reminds you a week before. Aim for 6 or 7 applications every Sunday.",
+    "tab": "Applications",
+    "eyebrow": "GET AN INTERNSHIP",
+    "unit": "applications",
+    "statuses": [
+      "Applied",
+      "OA",
+      "Interview",
+      "Offer",
+      "Rejected"
+    ],
+    "statLabels": [
+      "OAs",
+      "Interviews",
+      "Offers"
+    ],
+    "goal": "Internship offer",
+    "goalDone": "The goal of the whole roadmap.",
+    "goalLine": "An internship offer",
+    "progressLabel": "Applications sent",
+    "noteTitle": "WHERE TO APPLY",
+    "who": "Company and role",
+    "pitch": "{target} applications by the end of April, then one internship offer."
+  },
+  "fallBehind": {
+    "text": "Move Week 15 (networks and system-design basics) to the end. Never skip the DSA core weeks or the interview weeks.",
+    "skippableWeeks": [
+      15
+    ],
+    "criticalWeeks": [
+      2,
+      3,
+      7,
+      9,
+      16,
+      17
+    ]
+  },
+  "months": [
+    {
+      "title": "Resume out, DSA foundations",
+      "goal": "Get every open application in and learn the core DSA patterns in Python.",
+      "checkpoint": "Resume live, every open big-tech programme applied to, about 160 problems solved, and StudyHub has login and uploads.",
+      "explain": [
+        "Big-O of your own solution",
+        "Sliding window vs two pointers",
+        "Binary search on the answer",
+        "Why a monotonic stack works"
+      ],
+      "checks": [
+        "Resume reviewed by 2 people",
+        "Applied to every big-tech programme still open (Google Student Researcher, and STEP if it is open)",
+        "The 40-company target list is in a sheet",
+        "LinkedIn headline says you are open to internships"
+      ],
+      "weeks": [
+        {
+          "n": 1,
+          "title": "Resume, profiles and open deadlines",
+          "groups": [
+            {
+              "title": "Deadlines first (Monday and Tuesday)",
+              "items": [
+                "Google Student Researcher 2027: apply by 4 Dec 2026",
+                "Check Google STEP India: apply if open, note the date if not",
+                "Check Microsoft, Amazon, Adobe, Atlassian, Uber careers",
+                "Log each application with its deadline in Applications"
+              ]
+            },
+            {
+              "title": "Target list of 40 companies",
+              "items": [
+                "15 big-tech and large product companies hiring SDE interns",
+                "15 startups (Wellfound, YC) that take interns",
+                "10 AI/ML teams or small labs offering internships",
+                "One sheet: company, role, link, dates, contact, status"
+              ]
+            },
+            {
+              "title": "Resume, LinkedIn and GitHub",
+              "items": [
+                "1-page resume from Jake's template in Overleaf",
+                "Write each bullet as action + what + a number",
+                "Get the resume reviewed by 2 people and fix their flags",
+                "LinkedIn: photo, headline, About paragraph, skills",
+                "GitHub: profile README, pin your 3 best repos"
+              ]
+            },
+            {
+              "title": "Python for DSA (one 90-minute session)",
+              "items": [
+                "collections: Counter, defaultdict, deque for BFS",
+                "heapq: heappush, heappop, heapify, nlargest",
+                "bisect_left and bisect_right",
+                "sorted with key, reverse, and stability",
+                "Big-O of built-ins (list vs set, slicing, += in loops)",
+                "enumerate, zip, any/all, divmod, float('inf')"
+              ]
+            }
+          ],
+          "build": "Create the dsa-python repo and export resume v1 as a PDF.",
+          "detail": "dsa-python repo: one folder per pattern, each with a notes.md and a README. Put 10 solved problems in it, with the Big-O in a comment.\nDeadlines: read Google's eligibility before applying. If STEP India has closed, note the date and watch for the next round. Apply to any 2027 intern role at Microsoft, Amazon, Adobe, Atlassian and Uber that is open to second-year students.\nTarget list: 15 big-tech and large product companies (for example Google, Microsoft, Amazon, Adobe, Atlassian, Flipkart, Uber, Intuit), 15 startups from Wellfound and YC Work at a Startup that use Python, React or AI, and 10 AI/ML teams or small labs (Bengaluru, Hyderabad or remote).\nResume bullets: action + what + a number, for example 'Cut the search query from 900 ms to 120 ms by adding an index'. LinkedIn headline, for example 'CSE student | Python, FastAPI, DSA | Open to summer 2027 internships'.\nPython for DSA: deque.popleft is O(1) but list.pop(0) is O(n). heapq is a min-heap, so push negatives for a max-heap. Sorting: sorted(key=lambda x: (x[0], -x[1])). Built-ins: append O(1), insert(0) O(n), x in list O(n), x in set or dict O(1), slicing O(k), sort O(n log n), s += c in a loop O(n^2). Integers never overflow.",
+          "dsa": [
+            "Arrays & Hashing"
+          ],
+          "dsaTarget": 10,
+          "ship": true,
+          "links": [
+            {
+              "label": "Google Careers",
+              "url": "https://careers.google.com/"
+            },
+            {
+              "label": "Tech Interview Handbook: resume guide",
+              "url": "https://www.techinterviewhandbook.org/resume/"
+            },
+            {
+              "label": "Jake's Resume template (Overleaf)",
+              "url": "https://www.overleaf.com/latex/templates/jakes-resume/syzfjbzwjncs"
+            },
+            {
+              "label": "Python collections module",
+              "url": "https://docs.python.org/3/library/collections.html"
+            }
+          ]
+        },
+        {
+          "n": 2,
+          "title": "Arrays, hashing, two pointers and sliding window",
+          "groups": [
+            {
+              "title": "Patterns to learn",
+              "items": [
+                "Hash map or set for lookups",
+                "Prefix sums, and prefix sum + hash map",
+                "Two pointers on sorted data",
+                "Sliding window, fixed and variable size"
+              ]
+            },
+            {
+              "title": "Practice",
+              "items": [
+                "Write a 'how to recognise it' note per pattern",
+                "Redo two problems you got wrong, without looking"
+              ]
+            },
+            {
+              "title": "Habit for every problem",
+              "items": [
+                "Say the brute force and its Big-O first, then code",
+                "25 minutes alone, then a hint, then the solution"
+              ]
+            }
+          ],
+          "build": "StudyHub design doc plus a FastAPI and a React skeleton, pushed.",
+          "detail": "README: the problem, 4 or 5 screens, the tables (users, subjects, documents, bookmarks) and the API endpoints. A FastAPI app that answers /health, and a Vite + React + TypeScript app that loads. Push both.\nHash map or set: Two Sum, Contains Duplicate, Valid Anagram, Group Anagrams, Top K Frequent Elements.\nPrefix sums, alone and with a hash map: Subarray Sum Equals K, Product of Array Except Self, Range Sum Query - Immutable.\nTwo pointers on sorted data: Valid Palindrome, 3Sum, Container With Most Water, Trapping Rain Water.\nSliding window, fixed and variable size: Best Time to Buy and Sell Stock, Longest Substring Without Repeating Characters, Longest Repeating Character Replacement, Minimum Window Substring.\nAim for about 8 easy, 10 medium and 2 hard problems. Time-box each one: 25 minutes alone, then a hint, then the solution, and re-solve it the next day.",
+          "dsa": [
+            "Arrays & Hashing",
+            "Two Pointers",
+            "Sliding Window"
+          ],
+          "dsaTarget": 20,
+          "ship": true,
+          "links": [
+            {
+              "label": "NeetCode roadmap",
+              "url": "https://neetcode.io/roadmap"
+            },
+            {
+              "label": "takeuforward (Striver sheets and videos)",
+              "url": "https://takeuforward.org/"
+            },
+            {
+              "label": "LeetCode problem set",
+              "url": "https://leetcode.com/problemset/"
+            }
+          ]
+        },
+        {
+          "n": 3,
+          "title": "Stacks, binary search and linked lists",
+          "groups": [
+            {
+              "title": "Stacks and monotonic stacks",
+              "items": [
+                "Valid Parentheses, Min Stack, Evaluate RPN",
+                "Monotonic stack: Daily Temperatures, Car Fleet"
+              ]
+            },
+            {
+              "title": "Binary search",
+              "items": [
+                "Write the lo/hi loop from memory",
+                "Rotated sorted arrays: find the minimum, then search",
+                "Binary search on the answer (Koko Eating Bananas)"
+              ]
+            },
+            {
+              "title": "Linked lists",
+              "items": [
+                "Dummy head and slow/fast pointers",
+                "Reverse, merge, cycle, remove Nth, reorder"
+              ]
+            },
+            {
+              "title": "Practice",
+              "items": [
+                "Add each new pattern's 'when to use it' note"
+              ]
+            }
+          ],
+          "build": "StudyHub auth: Postgres, JWT login, a protected /me route and tests.",
+          "detail": "PostgreSQL in Docker, SQLAlchemy models and an Alembic migration for users, subjects and documents. Sign-up and login with hashed passwords and JWT, a protected /me route, and pytest tests for sign-up and login. Push.\nStacks: Valid Parentheses, Min Stack, Evaluate Reverse Polish Notation. Monotonic stack: Daily Temperatures, Car Fleet, Largest Rectangle in Histogram (stretch).\nBinary search: write the lo/hi loop with a fixed invariant until you can do it from memory (Binary Search, Search a 2D Matrix). Rotated arrays: Find Minimum and Search in Rotated Sorted Array. On the answer: Koko Eating Bananas, Capacity To Ship Packages Within D Days, Time Based Key-Value Store.\nLinked lists: Reverse Linked List, Merge Two Sorted Lists, Linked List Cycle, Remove Nth Node From End of List, Reorder List. Stretch: Add Two Numbers, Copy List with Random Pointer.",
+          "dsa": [
+            "Stack",
+            "Binary Search",
+            "Linked List"
+          ],
+          "dsaTarget": 20,
+          "ship": true,
+          "links": [
+            {
+              "label": "NeetCode 150 practice list",
+              "url": "https://neetcode.io/practice"
+            },
+            {
+              "label": "FastAPI security tutorial",
+              "url": "https://fastapi.tiangolo.com/tutorial/security/"
+            },
+            {
+              "label": "SQLAlchemy 2.0 documentation",
+              "url": "https://docs.sqlalchemy.org/en/20/"
+            }
+          ]
+        },
+        {
+          "n": 4,
+          "title": "Recursion, backtracking and sorting",
+          "groups": [
+            {
+              "title": "Recursion",
+              "items": [
+                "Base case, smaller input, call stack: draw fib(5)",
+                "Pow(x, n), reverse a string, Generate Parentheses"
+              ]
+            },
+            {
+              "title": "Backtracking",
+              "items": [
+                "The template: choose, explore, un-choose",
+                "Subsets, Permutations, Combination Sum (and II)",
+                "Letter Combinations, Palindrome Partitioning, Word Search"
+              ]
+            },
+            {
+              "title": "Sorting you must be able to write",
+              "items": [
+                "Merge sort from memory; why O(n log n) and stable",
+                "Quicksort partition and quickselect",
+                "Sort Colors (Dutch national flag)",
+                "Counting sort: when it beats comparison sorts"
+              ]
+            },
+            {
+              "title": "First contest",
+              "items": [
+                "Take your first LeetCode weekly contest on Sunday",
+                "Note which problems you missed and why"
+              ]
+            }
+          ],
+          "build": "StudyHub documents: upload and list with pagination, ownership checks and tests.",
+          "detail": "Upload and list study documents (title, subject, file or link). POST /documents, GET /documents with pagination, ownership checks so users only edit their own, and tests. Push.\nRecursion: draw the recursion tree of fib(5) and count the repeated calls. Pow(x, n) by repeated squaring, Reverse a String recursively, Generate Parentheses.\nBacktracking template: choose, explore, un-choose. Cost: O(2^n) for subsets, O(n!) for permutations. Problems: Subsets, Subsets II (skip duplicates), Permutations, Combination Sum, Combination Sum II, Letter Combinations of a Phone Number, Palindrome Partitioning, Word Search, N-Queens (stretch).\nSorting: merge sort is O(n log n) and stable. Quicksort partition and quickselect (Kth Largest Element in an Array). Sort Colors is the Dutch national flag. Python's Timsort is stable. Counting sort beats comparison sorts for small ranges.\nFirst LeetCode weekly contest on Sunday morning (check the time on the contest page). Ignore the rank. Note which problems you could not solve and why.",
+          "dsa": [
+            "Backtracking",
+            "Math & Geometry",
+            "Heap / Priority Queue"
+          ],
+          "dsaTarget": 15,
+          "ship": true,
+          "links": [
+            {
+              "label": "NeetCode roadmap",
+              "url": "https://neetcode.io/roadmap"
+            },
+            {
+              "label": "LeetCode contests",
+              "url": "https://leetcode.com/contest/"
+            },
+            {
+              "label": "VisuAlgo: sorting and recursion visualised",
+              "url": "https://visualgo.net/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Trees, graphs and Project 1",
+      "goal": "Handle trees and graphs comfortably, and ship a deployed full-stack project.",
+      "checkpoint": "StudyHub is deployed and on your resume, about 210 problems solved, and 30 applications logged.",
+      "explain": [
+        "Breadth-first vs depth-first search, and when to use each",
+        "How a heap works and what pop costs",
+        "Topological sort",
+        "How login works in your first project"
+      ],
+      "checks": [
+        "The StudyHub live link works in a private window",
+        "One timed OA taken before exams"
+      ],
+      "weeks": [
+        {
+          "n": 5,
+          "title": "Trees and binary search trees",
+          "groups": [
+            {
+              "title": "Tree basics",
+              "items": [
+                "Node class; pre, in and postorder with recursion",
+                "Level-order traversal with collections.deque",
+                "Return a value upward, or pass limits downward"
+              ]
+            },
+            {
+              "title": "Problems",
+              "items": [
+                "Invert, Max Depth, Same Tree, Subtree of Another Tree",
+                "Diameter, Balanced Tree, LCA of a BST",
+                "Level Order, Right Side View, Count Good Nodes",
+                "Validate BST, Kth Smallest in a BST",
+                "Stretch: build from preorder + inorder, serialize"
+              ]
+            },
+            {
+              "title": "Practice",
+              "items": [
+                "Explain why the inorder of a BST is sorted"
+              ]
+            }
+          ],
+          "build": "StudyHub search and frontend: full-text search, bookmarks, React pages.",
+          "detail": "PostgreSQL full-text search (tsvector with a GIN index) over title and description, a bookmarks endpoint, and React pages for login, the document list with a search box, and a bookmark toggle. Push.\nTwo styles of recursion: return a value upward (height, diameter) or pass limits downward (BST bounds). Inorder iteratively with a stack.\nEasy: Invert Binary Tree, Maximum Depth, Same Tree, Subtree of Another Tree. Next: Diameter, Balanced Binary Tree, Lowest Common Ancestor of a BST. Then: Level Order Traversal, Right Side View, Count Good Nodes. Then: Validate BST, Kth Smallest in a BST. Stretch: Construct Binary Tree from Preorder and Inorder, Serialize and Deserialize Binary Tree.\nExplain to someone why the inorder of a BST is sorted, and what the height of a balanced tree is.",
+          "dsa": [
+            "Trees"
+          ],
+          "dsaTarget": 15,
+          "ship": true,
+          "links": [
+            {
+              "label": "NeetCode roadmap",
+              "url": "https://neetcode.io/roadmap"
+            },
+            {
+              "label": "react.dev: using TypeScript",
+              "url": "https://react.dev/learn/typescript"
+            },
+            {
+              "label": "PostgreSQL full-text search",
+              "url": "https://www.postgresql.org/docs/current/textsearch.html"
+            }
+          ]
+        },
+        {
+          "n": 6,
+          "title": "Heaps, tries, intervals and a first timed OA",
+          "groups": [
+            {
+              "title": "Heaps",
+              "items": [
+                "heapq with tuples; the negative trick for a max-heap",
+                "Kth Largest in a Stream, Last Stone Weight, K Closest",
+                "Find Median from Data Stream (two heaps)"
+              ]
+            },
+            {
+              "title": "Tries and intervals",
+              "items": [
+                "Implement Trie, Design Add and Search Words",
+                "Intervals: sort by start, then sweep"
+              ]
+            },
+            {
+              "title": "Timed online assessment (lighter week)",
+              "items": [
+                "One 90-minute mock OA: 2 or 3 mediums, timer, no hints",
+                "Write down where the time went and what you missed"
+              ]
+            },
+            {
+              "title": "Before exams start on Mon 11 Jan",
+              "items": [
+                "Log every application sent, with status and deadlines",
+                "List 10 problems to revisit after exams",
+                "Turn on Exam mode in Settings on 11 Jan"
+              ]
+            }
+          ],
+          "build": "StudyHub tests and CI: a pytest suite and a green GitHub Actions run.",
+          "detail": "A pytest suite for auth, documents, search and bookmarks, and a GitHub Actions workflow that runs the tests and the frontend build on every push. Push with a green check.\nHeaps: Kth Largest Element in a Stream, Last Stone Weight, K Closest Points to Origin, Task Scheduler, and Find Median from Data Stream (two heaps). Tries: Implement Trie, Design Add and Search Words. Intervals: sort by start, then sweep. Merge Intervals, Insert Interval, Non-overlapping Intervals, Meeting Rooms II.\nMock OA: 90 minutes, 2 or 3 medium problems on HackerRank or CodeSignal practice. Use a timer, no hints, Python only. Afterwards write down where the time went and which pattern you missed.\nExams start on Mon 11 Jan. Turn on Exam mode in Settings that day. You can still log applications during exams.",
+          "dsa": [
+            "Heap / Priority Queue",
+            "Tries",
+            "Intervals"
+          ],
+          "dsaTarget": 10,
+          "ship": true,
+          "links": [
+            {
+              "label": "Python heapq module",
+              "url": "https://docs.python.org/3/library/heapq.html"
+            },
+            {
+              "label": "GitHub Actions documentation",
+              "url": "https://docs.github.com/en/actions"
+            },
+            {
+              "label": "HackerRank",
+              "url": "https://www.hackerrank.com/"
+            }
+          ]
+        },
+        {
+          "n": 7,
+          "title": "Graphs I: traversal, topological sort and union-find",
+          "groups": [
+            {
+              "title": "Coming back after exams",
+              "items": [
+                "Re-solve 5 problems from Weeks 2 to 6 from memory",
+                "Check email and LinkedIn for OA invites and replies"
+              ]
+            },
+            {
+              "title": "Graph traversal",
+              "items": [
+                "Adjacency list; a grid as a graph with a visited set",
+                "BFS for shortest paths, DFS for components and cycles",
+                "Islands, Clone Graph, Pacific Atlantic Water Flow",
+                "Multi-source BFS: Rotting Oranges, Walls and Gates"
+              ]
+            },
+            {
+              "title": "Topological sort and union-find",
+              "items": [
+                "Course Schedule I and II (Kahn's algorithm or DFS)",
+                "Union-find: Provinces, Redundant Connection, Valid Tree"
+              ]
+            },
+            {
+              "title": "Practice",
+              "items": [
+                "One-page note: BFS vs DFS vs topo sort vs union-find"
+              ]
+            }
+          ],
+          "build": "StudyHub Docker: compose file for Postgres, API and frontend, one command.",
+          "detail": "A Dockerfile for the API and one for the frontend, a docker-compose.yml with Postgres + API + frontend, a .env.example, and a README section that gets it running with one command. Push.\nBuild an adjacency list from an edge list. Treat a grid as a graph with direction deltas and a visited set. BFS gives shortest paths in an unweighted graph, DFS finds components and cycles.\nNumber of Islands, Max Area of Island, Clone Graph, Pacific Atlantic Water Flow. Rotting Oranges and Walls and Gates (multi-source BFS), Surrounded Regions.\nCourse Schedule and Course Schedule II (Kahn's algorithm or DFS), Alien Dictionary (stretch). Union-find with path compression and union by size: Number of Provinces, Redundant Connection, Graph Valid Tree.\nFinish with a one-page note on which of BFS, DFS, topological sort and union-find fits which kind of question.",
+          "dsa": [
+            "Graphs"
+          ],
+          "dsaTarget": 15,
+          "ship": true,
+          "links": [
+            {
+              "label": "NeetCode roadmap",
+              "url": "https://neetcode.io/roadmap"
+            },
+            {
+              "label": "Docker: get started",
+              "url": "https://docs.docker.com/get-started/"
+            },
+            {
+              "label": "FastAPI in containers",
+              "url": "https://fastapi.tiangolo.com/deployment/docker/"
+            }
+          ]
+        },
+        {
+          "n": 8,
+          "title": "Graphs II and shipping Project 1",
+          "groups": [
+            {
+              "title": "Weighted graphs",
+              "items": [
+                "Dijkstra with heapq; why it fails with negative edges",
+                "Network Delay Time, Path With Min Effort, Flights K Stops",
+                "Minimum spanning tree: Kruskal or Prim"
+              ]
+            },
+            {
+              "title": "Ship StudyHub",
+              "items": [
+                "Deploy the API, Postgres and the frontend",
+                "Check sign-up, upload, search, bookmark in a private window",
+                "README with screenshot, architecture, run steps, live link",
+                "Add StudyHub to your resume with 2 bullets with numbers",
+                "In Projects, tick the four Project 1 stages"
+              ]
+            }
+          ],
+          "build": "StudyHub deployed with a README and demo GIF, and resume v2 pushed.",
+          "detail": "Deploy the API and Postgres (Render, Railway or Fly.io) and the frontend (Vercel or Netlify). Open the live link in a private window and check sign-up, upload, search and bookmark.\nREADME: what it is, a screenshot or demo GIF, an architecture diagram, how to run it, the live link. Add StudyHub to your resume with 2 bullets that contain numbers (endpoints, tests, search speed). In Projects, tick Tests + CI, Deployed, README + demo GIF and On resume.\nDijkstra with heapq costs O((V + E) log V). Know why it fails with negative edges. Network Delay Time, Path With Minimum Effort, Cheapest Flights Within K Stops. Minimum spanning tree: Kruskal with union-find or Prim (Min Cost to Connect All Points). This week most of the time goes to shipping.",
+          "dsa": [
+            "Advanced Graphs",
+            "Graphs"
+          ],
+          "dsaTarget": 10,
+          "ship": true,
+          "links": [
+            {
+              "label": "Render documentation",
+              "url": "https://render.com/docs"
+            },
+            {
+              "label": "Vercel documentation",
+              "url": "https://vercel.com/docs"
+            },
+            {
+              "label": "NeetCode roadmap",
+              "url": "https://neetcode.io/roadmap"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Dynamic programming and Project 2",
+      "goal": "Solve DP and greedy problems under time pressure, and ship an AI project with evals.",
+      "checkpoint": "The matcher is deployed with its eval table, about 260 problems solved, and 50 applications logged.",
+      "explain": [
+        "How to spot a DP problem",
+        "Memoisation vs tabulation",
+        "Greedy vs DP, and how to tell them apart",
+        "How you evaluated your AI project"
+      ],
+      "checks": [
+        "The JD matcher live link works in a private window",
+        "3 timed OAs passed"
+      ],
+      "weeks": [
+        {
+          "n": 9,
+          "title": "Dynamic programming 1: one dimension",
+          "groups": [
+            {
+              "title": "How to spot and solve DP",
+              "items": [
+                "Overlapping subproblems; 'count the ways'; min or max cost",
+                "State in words, recurrence, base cases, order",
+                "functools.cache, then a table, then O(1) space"
+              ]
+            },
+            {
+              "title": "One-dimensional problems",
+              "items": [
+                "Climbing Stairs, Min Cost Stairs, House Robber I and II",
+                "Longest Palindromic Substring, Decode Ways",
+                "Coin Change, Max Product Subarray, Word Break",
+                "Longest Increasing Subsequence: O(n^2), then O(n log n)"
+              ]
+            },
+            {
+              "title": "Habit",
+              "items": [
+                "Write the state and recurrence in a comment first"
+              ]
+            }
+          ],
+          "build": "JD matcher, part 1: a FastAPI /match that scores a resume against a job.",
+          "detail": "POST /match takes a job description and a resume as text, splits both into skill and requirement chunks, embeds them, scores cosine similarity, and returns a match percentage with the top missing skills. Push.\nSigns of DP: overlapping subproblems, optimal substructure, 'count the ways', 'minimum or maximum cost'. Steps: define the state in words, write the recurrence, set the base cases, choose the order. Top-down with functools.cache, then bottom-up with a table, then shrink to O(1) space.\nClimbing Stairs, Min Cost Climbing Stairs, House Robber I and II. Longest Palindromic Substring, Palindromic Substrings, Decode Ways. Coin Change, Maximum Product Subarray, Word Break. Longest Increasing Subsequence in O(n^2), then O(n log n) with bisect.\nFor every problem write the state and recurrence in a comment before you code.",
+          "dsa": [
+            "1-D Dynamic Programming"
+          ],
+          "dsaTarget": 15,
+          "ship": true,
+          "links": [
+            {
+              "label": "NeetCode roadmap",
+              "url": "https://neetcode.io/roadmap"
+            },
+            {
+              "label": "takeuforward (Striver sheets and videos)",
+              "url": "https://takeuforward.org/"
+            },
+            {
+              "label": "OpenAI embeddings guide",
+              "url": "https://platform.openai.com/docs/guides/embeddings"
+            }
+          ]
+        },
+        {
+          "n": 10,
+          "title": "Dynamic programming 2: grids, strings and knapsack",
+          "groups": [
+            {
+              "title": "Two-dimensional DP",
+              "items": [
+                "Unique Paths I and II, Minimum Path Sum",
+                "LCS, Edit Distance, Distinct Subsequences (stretch)",
+                "Target Sum, 0/1 Knapsack, Coin Change II, Stock + Cooldown"
+              ]
+            },
+            {
+              "title": "Habits",
+              "items": [
+                "Draw the table for one problem by hand first",
+                "Turn two memoised solutions into a rolling array"
+              ]
+            },
+            {
+              "title": "Contest",
+              "items": [
+                "Do the weekly contest; add every miss to your weak topics"
+              ]
+            }
+          ],
+          "build": "JD matcher, part 2: LLM call with a JSON schema, validated, with retry.",
+          "detail": "Call an LLM with a JSON schema (a Pydantic model) to return missing_skills, rewritten_bullets and a one-line summary. Validate the output and retry once on bad JSON. The prompt must only reword bullets the resume already has, never invent experience. Log latency and tokens per call. Push.\nUnique Paths I and II, Minimum Path Sum. Longest Common Subsequence, Edit Distance, Distinct Subsequences (stretch). Target Sum, 0/1 Knapsack, Coin Change II, Best Time to Buy and Sell Stock with Cooldown.\nDraw the table for one problem by hand before coding it. Turn two memoised solutions into bottom-up code, then into a rolling array. Do the LeetCode weekly contest on Sunday and add every miss to your weak-topic table.",
+          "dsa": [
+            "2-D Dynamic Programming"
+          ],
+          "dsaTarget": 15,
+          "ship": true,
+          "links": [
+            {
+              "label": "NeetCode roadmap",
+              "url": "https://neetcode.io/roadmap"
+            },
+            {
+              "label": "Pydantic documentation",
+              "url": "https://docs.pydantic.dev/"
+            },
+            {
+              "label": "OpenAI structured outputs",
+              "url": "https://platform.openai.com/docs/guides/structured-outputs"
+            }
+          ]
+        },
+        {
+          "n": 11,
+          "title": "Greedy, bit manipulation, math and strings",
+          "groups": [
+            {
+              "title": "Greedy",
+              "items": [
+                "Kadane, Jump Game I and II, Gas Station",
+                "Hand of Straights, Partition Labels",
+                "Try to break each greedy rule with a counter-example"
+              ]
+            },
+            {
+              "title": "Bits and math",
+              "items": [
+                "XOR tricks; n & (n - 1); counting bits",
+                "Reverse Bits, Sum of Two Integers",
+                "Rotate Image, Spiral Matrix, Set Matrix Zeroes, Pow(x, n)",
+                "Modular arithmetic, GCD, the sieve of Eratosthenes"
+              ]
+            },
+            {
+              "title": "String tricks",
+              "items": [
+                "Encode and Decode Strings, atoi, Multiply Strings",
+                "Know what KMP and Rabin-Karp do (no need to code)"
+              ]
+            }
+          ],
+          "build": "JD matcher, part 3: a 30-pair eval set, a report script, results.md.",
+          "detail": "An eval set of 30 JD and resume pairs (10 clear matches, 10 clear mismatches, 10 borderline) with your own expected score band and the skills that must be found. A script that runs the pipeline and reports band accuracy, skill recall, valid-JSON rate, p50/p95 latency and cost per match. Fix the worst failure. Save the results in results.md. Push.\nGreedy: Maximum Subarray (Kadane), Jump Game I and II, Gas Station, Hand of Straights, Partition Labels, Valid Parenthesis String. Try to break each greedy rule with a counter-example before trusting it.\nBits: XOR tricks (Single Number, Missing Number), n & (n - 1) (Number of 1 Bits, Counting Bits), Reverse Bits, Sum of Two Integers. Math: Rotate Image, Spiral Matrix, Set Matrix Zeroes, Happy Number, Pow(x, n), modular arithmetic with 10^9 + 7, GCD, the sieve of Eratosthenes.\nStrings: Encode and Decode Strings, Longest Common Prefix, String to Integer (atoi), Multiply Strings. Know what KMP and Rabin-Karp do, without coding them. Keep the weak-topic table up to date.",
+          "dsa": [
+            "Greedy",
+            "Bit Manipulation",
+            "Math & Geometry"
+          ],
+          "dsaTarget": 10,
+          "ship": true,
+          "links": [
+            {
+              "label": "NeetCode roadmap",
+              "url": "https://neetcode.io/roadmap"
+            },
+            {
+              "label": "Bit Twiddling Hacks",
+              "url": "https://graphics.stanford.edu/~seander/bithacks.html"
+            },
+            {
+              "label": "cp-algorithms",
+              "url": "https://cp-algorithms.com/"
+            }
+          ]
+        },
+        {
+          "n": 12,
+          "title": "Timed OAs and shipping Project 2",
+          "groups": [
+            {
+              "title": "Four mock OAs",
+              "items": [
+                "4 mocks: 90 minutes, 2 or 3 problems, Python, no hints",
+                "Practise fast input: sys.stdin.readline, input().split()",
+                "Last 10 minutes for edge cases",
+                "After each mock, list what you missed and the pattern"
+              ]
+            },
+            {
+              "title": "Ship the matcher",
+              "items": [
+                "Deploy the backend and a simple UI; key in env vars only",
+                "Add a rate limit and a daily spend cap",
+                "README with eval table, limits, cost note, live link, GIF",
+                "Add it to your resume with 2 bullets from the eval",
+                "In Projects, tick all stages for Project 2"
+              ]
+            },
+            {
+              "title": "Applications checkpoint",
+              "items": [
+                "You should be at 50 applications; send the shortfall",
+                "Ask 3 people for referrals at companies on your list"
+              ]
+            }
+          ],
+          "build": "JD matcher deployed with its eval table, README and demo GIF.",
+          "detail": "All 4 mock OAs logged. Deploy the backend and a simple UI (React or Streamlit), with the API key in environment variables only. Add a rate limit and a daily spend cap so a stranger cannot run up the bill.\nREADME: the problem, the architecture, the eval table, the limits, a cost note (tokens and price per 100 matches), the live link, a demo GIF. Open the live link in a private window and run an example. Add it to your resume with 2 bullets from the eval numbers. In Projects, tick all stages for Project 2.\nMock OAs: 4 this week (for example Mon, Wed, Thu and Sun), 90 minutes, 2 or 3 problems, Python, no hints. Practise fast input: sys.stdin.readline, input().split(). Keep the last 10 minutes for edge cases: empty input, one element, duplicates, the maximum size.\nCheckpoint: you should be at 50 applications. If you are under 40, send the shortfall this Sunday. Ask 3 people (seniors, alumni, LinkedIn connections) for referrals at companies on your list.",
+          "ship": true,
+          "links": [
+            {
+              "label": "HackerRank",
+              "url": "https://www.hackerrank.com/"
+            },
+            {
+              "label": "CodeSignal",
+              "url": "https://codesignal.com/"
+            },
+            {
+              "label": "LeetCode contests",
+              "url": "https://leetcode.com/contest/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "CS fundamentals and interview skills",
+      "goal": "Cover the CS subjects interviewers ask about, and prepare your stories.",
+      "checkpoint": "You can explain both projects end to end, and 80 applications are logged.",
+      "explain": [
+        "What an index does",
+        "Process vs thread",
+        "What happens when you type a URL",
+        "ACID and isolation levels"
+      ],
+      "checks": [
+        "2 mock interviews done",
+        "6 STAR stories written"
+      ],
+      "weeks": [
+        {
+          "n": 13,
+          "title": "OOP and low-level design in Python",
+          "groups": [
+            {
+              "title": "OOP in Python",
+              "items": [
+                "Classes, dataclasses, abc, properties, __repr__, __eq__",
+                "Composition over inheritance"
+              ]
+            },
+            {
+              "title": "SOLID, one small Python example each",
+              "items": [
+                "Single responsibility, open/closed, Liskov",
+                "Interface segregation (Protocol), dependency inversion"
+              ]
+            },
+            {
+              "title": "Patterns that come up",
+              "items": [
+                "Factory, Strategy, Observer, State",
+                "Singleton, and why you usually avoid it"
+              ]
+            },
+            {
+              "title": "Design problems",
+              "items": [
+                "LRU Cache: OrderedDict, then a linked list and a dict",
+                "Parking Lot, Elevator, Tic-Tac-Toe, Rate Limiter",
+                "Interview shape: requirements, entities, diagram, code",
+                "Keep DSA warm: 5 weak-topic problems, 30 min a day"
+              ]
+            }
+          ],
+          "build": "LLD notes in dsa-python/lld: LRU Cache, Parking Lot, Rate Limiter.",
+          "detail": "Working code, unit tests and a short README with a Mermaid class diagram for LRU Cache, Parking Lot and Rate Limiter. Push.\nOOP in Python: classes, dataclasses, abstract base classes (abc), properties, __repr__, __eq__ and __hash__. SOLID with one small example each: Single responsibility, open/closed (Strategy), Liskov substitution, interface segregation (typing.Protocol), dependency inversion (pass dependencies in).\nDesign problems: LRU Cache first with OrderedDict, then with a doubly linked list and a dict. Parking Lot, Elevator, Tic-Tac-Toe, Rate Limiter (token bucket). Interview shape: requirements, entities, class diagram, code the core, then extend it.\nKeep DSA warm: revisit 5 problems from your weak-topic table, 30 minutes a day.",
+          "ship": true,
+          "links": [
+            {
+              "label": "Refactoring Guru: design patterns in Python",
+              "url": "https://refactoring.guru/design-patterns/python"
+            },
+            {
+              "label": "Awesome low-level design (examples)",
+              "url": "https://github.com/ashishps1/awesome-low-level-design"
+            },
+            {
+              "label": "Python abc module",
+              "url": "https://docs.python.org/3/library/abc.html"
+            }
+          ]
+        },
+        {
+          "n": 14,
+          "title": "DBMS, SQL and operating systems",
+          "groups": [
+            {
+              "title": "SQL",
+              "items": [
+                "SELECT, WHERE, ORDER BY, LIMIT, then JOINs",
+                "GROUP BY with HAVING, subqueries and CTEs",
+                "Window functions: ROW_NUMBER, RANK, LAG",
+                "Solve 30 SQL problems (LeetCode SQL 50, SQLBolt)"
+              ]
+            },
+            {
+              "title": "DBMS theory",
+              "items": [
+                "Keys and normalisation up to 3NF and BCNF",
+                "ACID, isolation levels and their anomalies",
+                "Indexes: B+ tree, composite order, when not used",
+                "Transactions, deadlocks, SQL vs NoSQL"
+              ]
+            },
+            {
+              "title": "Operating systems",
+              "items": [
+                "Process vs thread, context switch, CPU scheduling",
+                "Race conditions, mutex, semaphore, deadlock",
+                "Virtual memory: paging, page fault, TLB, LRU"
+              ]
+            }
+          ],
+          "build": "Index StudyHub search and put EXPLAIN ANALYZE before and after in the README.",
+          "detail": "Also put your 30 SQL solutions in dsa-python/sql. Push.\nSQL: SELECT, WHERE, ORDER BY, LIMIT, INNER, LEFT and self JOINs; GROUP BY with HAVING, subqueries and CTEs; window functions (ROW_NUMBER, RANK, LAG, running totals). Solve 30 SQL problems (LeetCode SQL 50 plus SQLBolt lessons).\nDBMS: keys, normalisation up to 3NF and BCNF with one worked example; ACID, isolation levels and the anomalies (dirty read, non-repeatable read, phantom read); indexes (B+ tree, composite index and column order, when an index is not used); transactions and deadlocks, SQL vs NoSQL.\nOS: process vs thread, context switch, CPU scheduling (FCFS, SJF, round robin); race conditions, mutex and semaphore, the four conditions for deadlock; virtual memory (paging, page fault, TLB, page replacement with LRU).",
+          "ship": true,
+          "links": [
+            {
+              "label": "SQLBolt: interactive SQL lessons",
+              "url": "https://sqlbolt.com/"
+            },
+            {
+              "label": "LeetCode SQL 50",
+              "url": "https://leetcode.com/studyplan/top-sql-50/"
+            },
+            {
+              "label": "Operating Systems: Three Easy Pieces",
+              "url": "https://pages.cs.wisc.edu/~remzi/OSTEP/"
+            },
+            {
+              "label": "Use The Index, Luke",
+              "url": "https://use-the-index-luke.com/"
+            }
+          ]
+        },
+        {
+          "n": 15,
+          "title": "Networks and system design basics",
+          "groups": [
+            {
+              "title": "Networks",
+              "items": [
+                "TCP/IP layers, TCP vs UDP, the three-way handshake",
+                "HTTP: methods, status codes, headers, cookies vs tokens",
+                "DNS lookup, and what HTTPS adds (TLS)",
+                "Explain 'typing a URL in the browser' in 3 minutes"
+              ]
+            },
+            {
+              "title": "System design basics",
+              "items": [
+                "Load balancer, cache-aside with Redis, CDN",
+                "Replication, sharding, queues, idempotent requests",
+                "A back-of-the-envelope estimate"
+              ]
+            },
+            {
+              "title": "Design practice",
+              "items": [
+                "Design a URL shortener, and a pastebin",
+                "Design StudyHub for 100,000 users"
+              ]
+            }
+          ],
+          "build": "A one-page design of StudyHub at 100,000 users, pushed to the repo.",
+          "detail": "Include a diagram, the bottlenecks, the caching plan and the trade-offs. Push.\nNetworks: TCP/IP layers, TCP vs UDP, the three-way handshake. HTTP methods, status codes, headers, cookies vs tokens, HTTP/1.1 vs HTTP/2. DNS lookup step by step, and what HTTPS adds (the TLS handshake in a paragraph). Explain 'what happens when you type a URL in the browser' out loud in 3 minutes.\nSystem design basics: client and server, load balancer, cache-aside with Redis, CDN; database replication and sharding, queues, rate limiting, idempotent requests; a back-of-the-envelope estimate (requests per second, storage per year).\nPractice: design a URL shortener and a pastebin, then StudyHub for 100,000 users: what breaks first and what you would change.",
+          "ship": true,
+          "links": [
+            {
+              "label": "System Design Primer",
+              "url": "https://github.com/donnemartin/system-design-primer"
+            },
+            {
+              "label": "What happens when you type a URL",
+              "url": "https://github.com/alex/what-happens-when"
+            },
+            {
+              "label": "MDN: HTTP overview",
+              "url": "https://developer.mozilla.org/en-US/docs/Web/HTTP/Overview"
+            },
+            {
+              "label": "roadmap.sh: computer science",
+              "url": "https://roadmap.sh/computer-science"
+            }
+          ]
+        },
+        {
+          "n": 16,
+          "title": "Behavioural questions and project deep-dives",
+          "groups": [
+            {
+              "title": "Six STAR stories",
+              "items": [
+                "One each: conflict, failure, learning, lead, deadline, bug",
+                "5 or 6 lines each, with a number in the result"
+              ]
+            },
+            {
+              "title": "Project deep-dives",
+              "items": [
+                "StudyHub and the matcher: 2-minute walk-through",
+                "3 design decisions, what broke, what you would change",
+                "Why this database, how login works, how you tested it"
+              ]
+            },
+            {
+              "title": "Introductions and logistics",
+              "items": [
+                "'Tell me about yourself' in 60 seconds",
+                "A 'why this company' note for your top 5",
+                "3 questions to ask, and your availability May to July"
+              ]
+            },
+            {
+              "title": "Two mock interviews",
+              "items": [
+                "One DSA, one behavioural + project; record and rewatch"
+              ]
+            }
+          ],
+          "build": "A stories doc: 6 STAR stories, 2 project deep-dives, your introduction.",
+          "detail": "A private repo or document. Push the markdown version.\nSTAR stories, one each for: a team conflict, a failure, learning something fast, taking the lead, a tight deadline, a hard bug. Keep each to 5 or 6 lines (situation, task, action, result) with a number in the result.\nDeep-dives for StudyHub and the JD matcher: a 2-minute walk-through, 3 design decisions and their trade-offs, what broke and how you fixed it, what you would change. Be ready for: why this database, how login works, how you tested it, how you evaluated the AI part, what it costs to run.\nMock interviews: one DSA and one behavioural plus project, with a peer, Pramp or interviewing.io. Record it and watch it back.",
+          "ship": true,
+          "links": [
+            {
+              "label": "Tech Interview Handbook: behavioural interviews",
+              "url": "https://www.techinterviewhandbook.org/behavioral-interview/"
+            },
+            {
+              "label": "Pramp: free peer mock interviews",
+              "url": "https://www.pramp.com/"
+            },
+            {
+              "label": "interviewing.io",
+              "url": "https://interviewing.io/"
+            }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Interview season",
+      "goal": "Turn applications into interviews and interviews into an offer.",
+      "checkpoint": "100 applications logged, 300+ problems solved, and an internship offer.",
+      "explain": [
+        "Your weakest pattern",
+        "The trade-offs in your first project's design",
+        "Why you want each company on your shortlist"
+      ],
+      "checks": [
+        "100 applications logged",
+        "Every open application followed up"
+      ],
+      "weeks": [
+        {
+          "n": 17,
+          "title": "Company-tagged practice and mocks",
+          "groups": [
+            {
+              "title": "Practice from your pipeline",
+              "items": [
+                "Solve the most-asked problems of each company in play"
+              ]
+            },
+            {
+              "title": "Two DSA mock interviews",
+              "items": [
+                "Clarify, example, brute force, optimise, code, test",
+                "Think aloud the whole time"
+              ]
+            },
+            {
+              "title": "Applications",
+              "items": [
+                "Send 6 or 7 applications on Sunday",
+                "Follow up on applications older than 10 days"
+              ]
+            }
+          ],
+          "build": "An interview log in dsa-python/interviews.md, pushed.",
+          "detail": "Log each OA and interview: the questions asked and what you missed.\nFor each company at OA or interview stage, solve its most frequently asked problems (LeetCode company tags if you have premium, otherwise Grind 75 and NeetCode 150 problems you have not done).\nMock routine: clarify, give an example, brute force, optimise, code, test with an example, state the complexity. Think aloud the whole time. Silence is the most common reason for a weak score.\nSend 6 or 7 applications on Sunday. Follow up on any application older than 10 days with a short email or LinkedIn note.",
+          "dsa": [],
+          "dsaTarget": 15,
+          "ship": true,
+          "links": [
+            {
+              "label": "Grind 75",
+              "url": "https://www.techinterviewhandbook.org/grind75"
+            },
+            {
+              "label": "NeetCode 150 practice list",
+              "url": "https://neetcode.io/practice"
+            },
+            {
+              "label": "LeetCode problem set",
+              "url": "https://leetcode.com/problemset/"
+            }
+          ]
+        },
+        {
+          "n": 18,
+          "title": "Weak-topic revision",
+          "groups": [
+            {
+              "title": "Find the weak spots",
+              "items": [
+                "Tally every miss by pattern and pick the 3 worst",
+                "Re-read your mistakes list"
+              ]
+            },
+            {
+              "title": "Revise",
+              "items": [
+                "Re-solve 15 problems from those 3 patterns",
+                "Rewrite your notes as one-page cheat sheets",
+                "Redo each missed problem a week later"
+              ]
+            },
+            {
+              "title": "Speed",
+              "items": [
+                "Weekly contest: finish at least 3 problems",
+                "Re-do your 2 slowest mock OA problems in 30 minutes"
+              ]
+            }
+          ],
+          "build": "Cheat sheets for your 3 weakest patterns in dsa-python/notes, pushed.",
+          "detail": "Tally every miss from contests, OAs and mocks by pattern, and pick the 3 worst. Re-solve 15 problems from those 3 patterns from scratch, 25 minutes each (re-solves do not count toward the DSA total). Redo each missed problem again a week later.\nSpeed: do a LeetCode weekly contest and finish at least 3 problems. Re-do your 2 slowest mock OA problems in under 30 minutes each.",
+          "ship": true,
+          "links": [
+            {
+              "label": "NeetCode roadmap",
+              "url": "https://neetcode.io/roadmap"
+            },
+            {
+              "label": "LeetCode contests",
+              "url": "https://leetcode.com/contest/"
+            },
+            {
+              "label": "Tech Interview Handbook: algorithms cheatsheet",
+              "url": "https://www.techinterviewhandbook.org/algorithms/study-cheatsheet/"
+            }
+          ]
+        },
+        {
+          "n": 19,
+          "title": "Mocks and follow-ups",
+          "groups": [
+            {
+              "title": "Interviews",
+              "items": [
+                "3 mock interviews: two DSA, one project or design",
+                "A one-page note before each real interview"
+              ]
+            },
+            {
+              "title": "Follow-ups",
+              "items": [
+                "Follow up on every open application older than 10 days",
+                "Thank the interviewer within 24 hours",
+                "After a rejection, ask for feedback and a referral",
+                "Set every Applications entry to its real status"
+              ]
+            },
+            {
+              "title": "If an offer arrives",
+              "items": [
+                "Ask for the deadline, stipend and joining dates in writing",
+                "Ask politely for more time; never ghost a company",
+                "Keep applying until you accept something in writing"
+              ]
+            }
+          ],
+          "build": "Interview log up to date, a follow-up template and a clean Applications tab.",
+          "detail": "Push the notes. Before each real interview, write a one-page note on the company, the team and your questions.\nIf an offer arrives: ask for the deadline, the stipend and the joining dates in writing. Ask politely for more time if other interviews are pending, and never ghost a company. Keep applying until you have accepted something in writing.",
+          "ship": true,
+          "links": [
+            {
+              "label": "interviewing.io",
+              "url": "https://interviewing.io/"
+            },
+            {
+              "label": "Pramp",
+              "url": "https://www.pramp.com/"
+            },
+            {
+              "label": "Tech Interview Handbook",
+              "url": "https://www.techinterviewhandbook.org/"
+            }
+          ]
+        },
+        {
+          "n": 20,
+          "title": "Final push and getting ready to join",
+          "groups": [
+            {
+              "title": "Close the loop",
+              "items": [
+                "Follow up on every application that is still open",
+                "Accept the best offer in writing; decline the rest",
+                "No offer? 10 more applications, 3 referrals, a plan B"
+              ]
+            },
+            {
+              "title": "Get ready to join",
+              "items": [
+                "Get the college permission letter and your documents",
+                "Read the company's engineering blog and tech stack",
+                "3 learning goals and 3 questions for your mentor"
+              ]
+            },
+            {
+              "title": "Wrap up",
+              "items": [
+                "Update your resume and LinkedIn with the new role",
+                "10 lines on what worked and what you would change",
+                "Keep 3 problems a week going"
+              ]
+            }
+          ],
+          "build": "Retro and joining checklist written (notes only, no push needed).",
+          "detail": "No offer yet? Send 10 more applications, ask for 3 more referrals, and line up a plan B: research with a professor, a paid open-source programme or a startup project.\nWrite 3 learning goals for May to July and 3 questions for your mentor. Write 10 lines on what worked in this plan and what you would change. Keep 3 problems a week going so the skills stay sharp.",
+          "dsa": [],
+          "dsaTarget": 3,
+          "ship": false,
+          "links": [
+            {
+              "label": "Wellfound jobs",
+              "url": "https://wellfound.com/"
+            },
+            {
+              "label": "Internshala",
+              "url": "https://internshala.com/"
+            },
+            {
+              "label": "Unstop",
+              "url": "https://unstop.com/"
+            }
+          ]
+        }
+      ]
+    }
+  ],
+  "courses": [
+    {
+      "label": "NeetCode",
+      "url": "https://neetcode.io/",
+      "covers": "The roadmap and the NeetCode 150 list, with video solutions",
+      "weeks": "2–19"
+    },
+    {
+      "label": "takeuforward (Striver)",
+      "url": "https://takeuforward.org/",
+      "covers": "DSA sheets and videos, good for DP and graphs",
+      "weeks": "2–12"
+    },
+    {
+      "label": "LeetCode",
+      "url": "https://leetcode.com/",
+      "covers": "Problems, weekly contests and the SQL 50 plan",
+      "weeks": "1–20"
+    },
+    {
+      "label": "Tech Interview Handbook",
+      "url": "https://www.techinterviewhandbook.org/",
+      "covers": "Resume, behavioural questions, interview timeline, Grind 75",
+      "weeks": "1, 16–19"
+    },
+    {
+      "label": "Jake's Resume (Overleaf)",
+      "url": "https://www.overleaf.com/latex/templates/jakes-resume/syzfjbzwjncs",
+      "covers": "A clean 1-page resume template",
+      "weeks": "1"
+    },
+    {
+      "label": "FastAPI documentation",
+      "url": "https://fastapi.tiangolo.com/",
+      "covers": "Backend for both projects",
+      "weeks": "2–12"
+    },
+    {
+      "label": "React documentation",
+      "url": "https://react.dev/",
+      "covers": "Frontend for StudyHub, with TypeScript",
+      "weeks": "5–8"
+    },
+    {
+      "label": "Google Careers",
+      "url": "https://careers.google.com/",
+      "covers": "Student Researcher and other student programmes",
+      "weeks": "1"
+    },
+    {
+      "label": "Wellfound",
+      "url": "https://wellfound.com/",
+      "covers": "Startup internships",
+      "weeks": "1–20"
+    },
+    {
+      "label": "Work at a Startup",
+      "url": "https://www.workatastartup.com/",
+      "covers": "Y Combinator startup jobs and internships",
+      "weeks": "1–20"
+    },
+    {
+      "label": "Internshala",
+      "url": "https://internshala.com/",
+      "covers": "Internships across India",
+      "weeks": "1–20"
+    },
+    {
+      "label": "Unstop",
+      "url": "https://unstop.com/",
+      "covers": "Hiring challenges and internship drives",
+      "weeks": "1–20"
+    },
+    {
+      "label": "roadmap.sh",
+      "url": "https://roadmap.sh/",
+      "covers": "Roadmaps for CS fundamentals, backend and system design",
+      "weeks": "13–15"
+    }
+  ]
+}

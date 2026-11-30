@@ -5,13 +5,14 @@ use chrono::{Datelike, Duration, NaiveDate};
 use serde_json::json;
 use slint::SharedString;
 
+use crate::dsa::View as DsaView;
 use crate::github::RepoPush;
 use crate::plan::{Phase, Plan, WeekStatus};
-use crate::roadmap::{Roadmap, DEFAULT_ROADMAP};
+use crate::roadmap::Roadmap;
 use crate::state::State;
 use crate::{
     CheckRow, CourseRow, DayBar, ExplainRow, GoalRow, LinkRow, MonthCard, OutreachRow, OutreachVM, ProjectCard, RepoHit,
-    SettingsVM, ShipDot, StartOption, StatsVM, TodayVM, TopicRow, WeekCard, WeekDetail,
+    RoadmapRow, SettingsVM, ShipDot, StartOption, StatsVM, TodayVM, TopicRow, WeekCard, WeekDetail,
 };
 
 fn s(text: impl AsRef<str>) -> SharedString {
@@ -66,6 +67,18 @@ pub fn fmt_clock(hour: u32, minute: u32) -> String {
         _ => (hour - 12, "pm"),
     };
     format!("{h12}:{minute:02} {suffix}")
+}
+
+/// First letter upper case: "messages" -> "Messages".
+pub fn capitalise(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map(|c| c.to_uppercase().chain(chars).collect()).unwrap_or_default()
+}
+
+/// First letter lower case: "The goal" -> "the goal".
+pub fn lower_first(text: &str) -> String {
+    let mut chars = text.chars();
+    chars.next().map(|c| c.to_lowercase().chain(chars).collect()).unwrap_or_default()
 }
 
 fn plural(n: usize, one: &str, many: &str) -> String {
@@ -150,7 +163,7 @@ fn mission(plan: &Plan, n: u32) -> (i32, String, String, String) {
                 detail.push('.');
             }
             if plan.rm.outreach.target > 0 && (w.month as u32 + 1) >= plan.rm.outreach.from_month {
-                detail.push_str(" Send this week's outreach messages too.");
+                detail.push_str(&format!(" Send this week's {} too.", plan.rm.outreach.weekly_noun()));
             }
             ("Polish and push".to_string(), detail)
         }
@@ -162,7 +175,25 @@ fn mission(plan: &Plan, n: u32) -> (i32, String, String, String) {
     (kind_code(&r.kind), label, title, detail)
 }
 
-pub fn today(plan: &Plan, hits: &[RepoPush]) -> TodayVM {
+/// "Good morning", "Good afternoon" or "Good evening" for an hour of the day (0 to 23).
+pub fn greeting(hour: u32) -> &'static str {
+    match hour {
+        5..=11 => "Good morning",
+        12..=17 => "Good afternoon",
+        _ => "Good evening",
+    }
+}
+
+/// "Arrays & Hashing, Two Pointers", or "any problem" for a goal that counts every solve.
+pub fn dsa_patterns_text(patterns: &[String]) -> String {
+    if patterns.is_empty() {
+        "any problem".to_string()
+    } else {
+        patterns.join(", ")
+    }
+}
+
+pub fn today(plan: &Plan, hits: &[RepoPush], dsa: &DsaView) -> TodayVM {
     let rm = plan.rm;
     let st = plan.st;
     let phase = plan.phase();
@@ -185,6 +216,9 @@ pub fn today(plan: &Plan, hits: &[RepoPush]) -> TodayVM {
         hours_label: s(fmt_hours(plan.week_minutes())),
         streak: plan.streak() as i32,
         month_n: 1,
+        due_hint: s(due_hint(st, plan.today)),
+        dsa_streak: dsa.state.daily_streak(plan.today) as i32,
+        dsa_today: dsa.state.solved_on(plan.today) as i32,
         ..Default::default()
     };
 
@@ -204,6 +238,12 @@ pub fn today(plan: &Plan, hits: &[RepoPush]) -> TodayVM {
         vm.build_done = st.builds.contains_key(&n);
         vm.shipped = plan.is_shipped(n);
         vm.needs_ship = w.week.ship;
+        let (dsa_done, dsa_target) = dsa.week_counts(plan, n);
+        vm.dsa_done = dsa_done as i32;
+        vm.dsa_target = dsa_target as i32;
+        if dsa_target > 0 {
+            vm.dsa_patterns = s(dsa_patterns_text(&w.week.dsa));
+        }
         let (kind, label, title, detail) = mission(plan, n);
         vm.mission_kind = kind;
         vm.mission_label = s(label);
@@ -277,7 +317,7 @@ pub fn days(plan: &Plan) -> Vec<DayBar> {
         .collect()
 }
 
-pub fn weeks(plan: &Plan) -> Vec<WeekCard> {
+pub fn weeks(plan: &Plan, dsa: &DsaView) -> Vec<WeekCard> {
     let rm = plan.rm;
     let all = plan.weeks();
     all.iter()
@@ -285,6 +325,7 @@ pub fn weeks(plan: &Plan) -> Vec<WeekCard> {
         .map(|(i, w)| {
             let n = w.week.n;
             let month = &rm.months[w.month];
+            let (dsa_done, dsa_target) = dsa.week_counts(plan, n);
             WeekCard {
                 n: n as i32,
                 month: w.month as i32 + 1,
@@ -302,6 +343,8 @@ pub fn weeks(plan: &Plan) -> Vec<WeekCard> {
                 critical: rm.is_critical(n),
                 shipped: plan.is_shipped(n),
                 project: s(project_label(rm, &w.week.project)),
+                dsa_done: dsa_done as i32,
+                dsa_target: dsa_target as i32,
             }
         })
         .collect()
@@ -315,11 +358,12 @@ pub fn roadmap_summary(plan: &Plan) -> String {
     }
 }
 
-pub fn detail(plan: &Plan, n: u32) -> WeekDetail {
+pub fn detail(plan: &Plan, n: u32, dsa: &DsaView) -> WeekDetail {
     let rm = plan.rm;
     let st = plan.st;
     let Some(w) = rm.week(n) else { return WeekDetail::default() };
     let (done, total) = plan.week_counts(n);
+    let (dsa_done, dsa_target) = dsa.week_counts(plan, n);
     let ship = st.ships.get(&n);
     WeekDetail {
         n: n as i32,
@@ -343,6 +387,10 @@ pub fn detail(plan: &Plan, n: u32) -> WeekDetail {
         critical: rm.is_critical(n),
         critical_text: s(&rm.fall_behind.text),
         has_github_user: !st.settings.github_user.is_empty(),
+        detail: s(&w.week.detail),
+        dsa_done: dsa_done as i32,
+        dsa_target: dsa_target as i32,
+        dsa_patterns: s(if dsa_target > 0 { dsa_patterns_text(&w.week.dsa) } else { String::new() }),
     }
 }
 
@@ -391,7 +439,12 @@ pub fn projects(plan: &Plan) -> Vec<ProjectCard> {
                     done += 1;
                 }
             }
+            let next = match (0..stages).find(|i| !plan.st.stage_done(&p.id, *i)) {
+                Some(i) => format!("Next: {}", rm.project_stages[i]),
+                None => "All steps done".to_string(),
+            };
             ProjectCard {
+                next: s(next),
                 id: s(&p.id),
                 n: i as i32 + 1,
                 week: p.week as i32,
@@ -436,7 +489,12 @@ pub fn ship_dots(plan: &Plan) -> Vec<ShipDot> {
         .collect()
 }
 
-pub fn outreach(st: &State) -> Vec<OutreachRow> {
+/// Open entries (not yet an offer or closed) are urgent from a week before their deadline.
+fn is_due_soon(o: &crate::state::Outreach, today: NaiveDate) -> bool {
+    o.status <= 2 && o.deadline.is_some_and(|d| d <= today + Duration::days(7))
+}
+
+pub fn outreach(st: &State, today: NaiveDate) -> Vec<OutreachRow> {
     st.outreach
         .iter()
         .rev()
@@ -447,20 +505,45 @@ pub fn outreach(st: &State) -> Vec<OutreachRow> {
             note: s(&o.note),
             status: o.status as i32,
             date: s(o.date.map(fmt_short).unwrap_or_default()),
+            due: s(o.deadline.map(|d| format!("Due {}", fmt_short(d))).unwrap_or_default()),
+            due_soon: is_due_soon(o, today),
         })
         .collect()
+}
+
+/// One line for Today about open entries due within a week.
+pub fn due_hint(st: &State, today: NaiveDate) -> String {
+    let mut due: Vec<&crate::state::Outreach> =
+        st.outreach.iter().filter(|o| o.status <= 2 && o.deadline.is_some_and(|d| d >= today && d <= today + Duration::days(7))).collect();
+    due.sort_by_key(|o| (o.deadline, o.id));
+    let Some(first) = due.first() else { return String::new() };
+    let date = first.deadline.unwrap_or(today);
+    let when = match (date - today).num_days() {
+        0 => "today".to_string(),
+        1 => "tomorrow".to_string(),
+        _ => date.format("%a").to_string(),
+    };
+    match due.len() - 1 {
+        0 => format!("Due {when}: {}", first.name),
+        1 => format!("Due {when}: {} (+1 more this week)", first.name),
+        n => format!("Due {when}: {} (+{n} more this week)", first.name),
+    }
 }
 
 pub fn outreach_vm(plan: &Plan) -> OutreachVM {
     let rm = plan.rm;
     let st = plan.st;
-    let target = rm.outreach.target.max(1);
+    let c = &rm.outreach;
+    let names = c.status_names();
+    let stat_names = c.stat_names();
+    let target = c.target.max(1);
     let month_now = match plan.phase() {
         Phase::Finished => u32::MAX,
         _ => plan.focus_week().map(|w| w.month as u32 + 1).unwrap_or(1),
     };
-    let unlocked = month_now >= rm.outreach.from_month;
+    let unlocked = month_now >= c.from_month;
     let monday = plan.week_start();
+    let client = st.has_client();
     OutreachVM {
         sent: st.outreach_sent() as i32,
         target: target as i32,
@@ -470,15 +553,28 @@ pub fn outreach_vm(plan: &Plan) -> OutreachVM {
         progress: (st.outreach_sent() as f32 / target as f32).min(1.0),
         unlocked,
         lock_text: s(if unlocked {
-            format!("{}+ tailored messages, then one paid client.", rm.outreach.target)
+            c.pitch_text()
         } else {
-            format!("Outreach starts in Month {}. Messages logged early still count.", rm.outreach.from_month)
+            format!("{} starts in Month {}. {} logged early still count.", c.tab, c.from_month, capitalise(&c.unit))
         }),
-        pricing: s(&rm.outreach.pricing),
-        tip: s(&rm.outreach.tip),
+        pricing: s(&c.pricing),
+        tip: s(&c.tip),
         this_week: st.outreach.iter().filter(|o| o.date.is_some_and(|d| d >= monday && d <= monday + Duration::days(6))).count() as i32,
-        client: st.has_client(),
+        client,
         client_manual: st.client_won,
+        eyebrow: s(&c.eyebrow),
+        title: s(&c.tab),
+        unit_label: s(format!("{} SENT", c.unit.to_uppercase())),
+        list_label: s(c.unit.to_uppercase()),
+        goal_title: s(if client { format!("{} landed", c.goal) } else { c.goal.clone() }),
+        goal_text: s(if client { c.goal_done.clone() } else { format!("Mark {} as {}, or tick this.", c.unit_with_article(), names[3]) }),
+        note_title: s(&c.note_title),
+        log_label: s(format!("Log {}", c.unit_with_article())),
+        who: s(&c.who),
+        empty_text: s(format!("Each {} you log counts toward the target. Tap one later to update where it stands.", c.unit_singular())),
+        stat_replied: s(&stat_names[0]),
+        stat_calls: s(&stat_names[1]),
+        stat_won: s(&stat_names[2]),
     }
 }
 
@@ -518,7 +614,7 @@ pub fn explains(rm: &Roadmap, st: &State) -> Vec<ExplainRow> {
             rows.push(ExplainRow {
                 rating: st.explain.get(&key).copied().unwrap_or(0) as i32,
                 key: s(key),
-                text: s(format!("Explain: {}", text.to_lowercase())),
+                text: s(format!("Explain: {text}")),
                 month: mi as i32 + 1,
             });
         }
@@ -557,13 +653,13 @@ pub fn goals(plan: &Plan) -> Vec<GoalRow> {
     if rm.outreach.target > 0 {
         let sent = st.outreach_sent();
         rows.push(GoalRow {
-            text: s("Personalised outreach messages"),
+            text: s(&rm.outreach.progress_label),
             value: s(format!("{sent}/{}", rm.outreach.target)),
             progress: (sent as f32 / rm.outreach.target as f32).min(1.0),
             done: sent as u32 >= rm.outreach.target,
         });
         rows.push(GoalRow {
-            text: s("A paid client, even a small one"),
+            text: s(&rm.outreach.goal_line),
             value: s(if st.has_client() { "Yes" } else { "Not yet" }),
             progress: if st.has_client() { 1.0 } else { 0.0 },
             done: st.has_client(),
@@ -604,7 +700,6 @@ pub fn start_options(today: NaiveDate) -> Vec<StartOption> {
 
 pub fn settings(plan: &Plan, native: bool) -> SettingsVM {
     let st = plan.st;
-    let default_id = Roadmap::parse(DEFAULT_ROADMAP).map(|r| r.id).unwrap_or_default();
     let phase = plan.phase();
     SettingsVM {
         start_label: s(st.start.map(fmt_day).unwrap_or_default()),
@@ -616,10 +711,41 @@ pub fn settings(plan: &Plan, native: bool) -> SettingsVM {
         reminder_time: s(fmt_clock(st.settings.hour, st.settings.minute)),
         github_user: s(&st.settings.github_user),
         roadmap_title: s(&plan.rm.title),
-        is_custom_roadmap: plan.rm.id != default_id,
         version: s(env!("CARGO_PKG_VERSION")),
         native,
     }
+}
+
+/// The plan week a roadmap carries on with when it is picked up again today.
+pub fn resume_week(rm: &Roadmap, st: &State, today: NaiveDate) -> Option<u32> {
+    let resumed = st.resumed(today);
+    Plan::new(rm, &resumed, today).focus_week().map(|w| w.week.n)
+}
+
+/// One row per roadmap in the Settings list. `active` is the one in use;
+/// the others are looked up with `archived`.
+pub fn roadmap_rows(library: &[Roadmap], active: &Roadmap, active_state: &State, archived: impl Fn(&str) -> Option<State>, today: NaiveDate) -> Vec<RoadmapRow> {
+    library
+        .iter()
+        .map(|rm| {
+            let is_active = rm.id == active.id;
+            let state = if is_active { Some(active_state.clone()) } else { archived(&rm.id) };
+            let progress = state.as_ref().map(|st| Plan::new(rm, st, today).overall_progress()).unwrap_or(0.0);
+            let (status, chip) = match &state {
+                _ if is_active => (1, "Active".to_string()),
+                Some(st) if st.start.is_some() => {
+                    // The week it was set aside (or went into exam mode).
+                    let since = st.paused_since.or(st.exam_since).and_then(|w| st.start.map(|start| start + Duration::days(w * 7)));
+                    match since {
+                        Some(date) => (2, format!("Paused · since {}", fmt_short(date))),
+                        None => (0, "Not started".to_string()),
+                    }
+                }
+                _ => (0, "Not started".to_string()),
+            };
+            RoadmapRow { id: s(&rm.id), title: s(&rm.title), subtitle: s(&rm.subtitle), progress, status, chip: s(chip) }
+        })
+        .collect()
 }
 
 /// The file the Android side reads for the daily reminder and the widget.
@@ -705,6 +831,36 @@ mod tests {
     }
 
     #[test]
+    fn greetings_follow_the_hour() {
+        assert_eq!(greeting(4), "Good evening");
+        assert_eq!(greeting(5), "Good morning");
+        assert_eq!(greeting(11), "Good morning");
+        assert_eq!(greeting(12), "Good afternoon");
+        assert_eq!(greeting(17), "Good afternoon");
+        assert_eq!(greeting(18), "Good evening");
+        assert_eq!(greeting(23), "Good evening");
+    }
+
+    #[test]
+    fn explain_labels_keep_their_capitals() {
+        let rm = Roadmap::parse(crate::roadmap::INTERNSHIP_ROADMAP).unwrap();
+        let st = State::fresh(&rm);
+        let rows = explains(&rm, &st);
+        assert!(!rows.is_empty());
+        let source: Vec<&String> = rm.months.iter().flat_map(|m| m.explain.iter()).collect();
+        assert_eq!(rows.len(), source.len());
+        for (row, text) in rows.iter().zip(source) {
+            assert_eq!(row.text.as_str(), format!("Explain: {text}"));
+        }
+    }
+
+    /// An empty DSA log, for tests that are about something else.
+    fn no_dsa() -> DsaView<'static> {
+        let state: &'static crate::dsa::DsaState = Box::leak(Box::new(crate::dsa::DsaState::new(d(2026, 11, 1))));
+        DsaView::new(state, crate::dsa::Catalog::bundled())
+    }
+
+    #[test]
     fn formatting() {
         assert_eq!(fmt_hours(0), "0");
         assert_eq!(fmt_hours(90), "1.5");
@@ -729,7 +885,7 @@ mod tests {
         st.start = Some(d(2026, 11, 9));
         st.add_minutes(d(2026, 11, 12), 90);
         let plan = Plan::new(&rm, &st, d(2026, 11, 12)); // Thursday
-        let vm = today(&plan, &[]);
+        let vm = today(&plan, &[], &no_dsa());
         assert_eq!(vm.phase, 2);
         assert_eq!(vm.week_n, 1);
         assert_eq!(vm.mission_kind, 0);
@@ -750,7 +906,7 @@ mod tests {
         let mut st = State::fresh(&rm);
         st.start = Some(d(2026, 11, 9));
         let plan = Plan::new(&rm, &st, d(2026, 11, 12));
-        let cards = weeks(&plan);
+        let cards = weeks(&plan, &no_dsa());
         assert_eq!(cards.len(), 12);
         assert!(cards[0].month_first && !cards[0].month_last);
         assert!(cards[3].month_last && cards[4].month_first);
@@ -800,5 +956,170 @@ mod tests {
         assert_eq!(ship_dots(&plan)[0].state, 1);
         assert_eq!(ship_dots(&plan)[11].state, 4);
         assert_eq!(projects(&plan)[0].bits, 31);
+    }
+
+    #[test]
+    fn a_project_card_names_its_next_step() {
+        let rm = Roadmap::default_roadmap();
+        let mut st = State::fresh(&rm);
+        st.start = Some(d(2026, 11, 9));
+        let first = |st: &State| projects(&Plan::new(&rm, st, d(2026, 11, 12)))[0].next.to_string();
+        assert_eq!(first(&st), format!("Next: {}", rm.project_stages[0]));
+        st.toggle_stage("p1", 0, 5);
+        st.toggle_stage("p1", 1, 5);
+        assert_eq!(first(&st), format!("Next: {}", rm.project_stages[2]));
+        for i in 2..5 {
+            st.toggle_stage("p1", i, 5);
+        }
+        assert_eq!(first(&st), "All steps done");
+    }
+
+    fn applications() -> (Roadmap, State) {
+        let rm = Roadmap::parse(crate::roadmap::INTERNSHIP_ROADMAP).unwrap();
+        let mut st = State::fresh(&rm);
+        st.start = Some(d(2026, 11, 30));
+        (rm, st)
+    }
+
+    fn entry(id: u32, name: &str, status: u8, deadline: Option<NaiveDate>) -> crate::state::Outreach {
+        crate::state::Outreach { id, name: name.into(), status, deadline, ..Default::default() }
+    }
+
+    #[test]
+    fn due_soon_line_covers_open_entries_within_a_week() {
+        let (_, mut st) = applications();
+        let today = d(2026, 11, 30);
+        assert_eq!(due_hint(&st, today), "");
+        st.outreach.push(entry(1, "Google Student Researcher", 0, Some(d(2026, 12, 4))));
+        assert_eq!(due_hint(&st, today), "Due Fri: Google Student Researcher");
+        st.outreach.push(entry(2, "Acme", 1, Some(d(2026, 12, 1))));
+        assert_eq!(due_hint(&st, today), "Due tomorrow: Acme (+1 more this week)");
+        // An offer, a rejection, or a date outside the week is not urgent.
+        st.outreach[1].status = 3;
+        st.outreach.push(entry(3, "Later", 0, Some(d(2026, 12, 20))));
+        st.outreach.push(entry(4, "Closed", 4, Some(d(2026, 12, 2))));
+        st.outreach.push(entry(5, "No date", 0, None));
+        assert_eq!(due_hint(&st, today), "Due Fri: Google Student Researcher");
+        assert_eq!(due_hint(&st, d(2026, 12, 4)), "Due today: Google Student Researcher");
+        assert_eq!(due_hint(&st, d(2026, 12, 5)), "");
+        let rows = outreach(&st, today);
+        let google = rows.iter().find(|r| r.name == "Google Student Researcher").unwrap();
+        assert_eq!(google.due, "Due 4 Dec");
+        assert!(google.due_soon);
+        assert!(!rows.iter().find(|r| r.name == "Later").unwrap().due_soon);
+        assert_eq!(rows.iter().find(|r| r.name == "No date").unwrap().due, "");
+        // It reaches the Today screen too.
+        let (rm, _) = applications();
+        let plan = Plan::new(&rm, &st, today);
+        assert_eq!(today_view_hint(&plan), "Due Fri: Google Student Researcher");
+    }
+
+    fn today_view_hint(plan: &Plan) -> String {
+        today(plan, &[], &no_dsa()).due_hint.to_string()
+    }
+
+    #[test]
+    fn tracker_screen_wording_follows_the_roadmap() {
+        let (rm, st) = applications();
+        let plan = Plan::new(&rm, &st, d(2026, 11, 30));
+        let v = outreach_vm(&plan);
+        assert_eq!((v.title.as_str(), v.eyebrow.as_str()), ("Applications", "GET AN INTERNSHIP"));
+        assert_eq!(v.unit_label, "APPLICATIONS SENT");
+        assert_eq!(v.log_label, "Log an application");
+        assert_eq!(v.goal_title, "Internship offer");
+        assert_eq!(v.goal_text, "Mark an application as Offer, or tick this.");
+        assert_eq!(v.note_title, "WHERE TO APPLY");
+        assert_eq!(v.lock_text, "100 applications by the end of April, then one internship offer.");
+        let g = goals(&plan);
+        assert_eq!(g.last().unwrap().text, "An internship offer");
+        assert_eq!(g[g.len() - 2].text, "Applications sent");
+
+        // The freelancing roadmap keeps its old wording.
+        let free = Roadmap::default_roadmap();
+        let st = State::fresh(&free);
+        let plan = Plan::new(&free, &st, d(2026, 11, 12));
+        let v = outreach_vm(&plan);
+        assert_eq!((v.title.as_str(), v.eyebrow.as_str()), ("Outreach", "GET CLIENTS"));
+        assert_eq!(v.unit_label, "MESSAGES SENT");
+        assert_eq!(v.log_label, "Log a message");
+        assert_eq!(v.goal_title, "First paid client");
+        assert_eq!(v.goal_text, "Mark a message as Won, or tick this.");
+        assert_eq!(v.note_title, "PRICING STARTING POINT");
+        assert_eq!(v.lock_text, "Outreach starts in Month 3. Messages logged early still count.");
+        let g = goals(&plan);
+        assert_eq!(g[g.len() - 2].text, "Personalised outreach messages");
+        assert_eq!(g[g.len() - 1].text, "A paid client, even a small one");
+    }
+
+    #[test]
+    fn roadmap_list_shows_active_paused_and_not_started() {
+        let free = Roadmap::default_roadmap();
+        let (intern, _) = applications();
+        let library = vec![free.clone(), intern.clone()];
+        let mut st = State::fresh(&free);
+        st.start = Some(d(2026, 11, 30));
+        st.ships.insert(1, crate::state::Ship { url: "https://github.com/a/b".into(), date: None });
+        let today = d(2026, 12, 9);
+
+        // Freelancing is active, the internship was never opened.
+        let rows = roadmap_rows(&library, &free, &st, |_| None, today);
+        assert_eq!(rows.len(), 2);
+        assert_eq!((rows[0].status, rows[0].chip.as_str()), (1, "Active"));
+        assert!(rows[0].progress > 0.0);
+        assert_eq!((rows[1].status, rows[1].chip.as_str()), (0, "Not started"));
+        assert_eq!(rows[1].title, "Summer Internship 2027");
+
+        // After switching, the freelancing roadmap shows as paused since its week began.
+        let paused = st.paused(today);
+        let rows = roadmap_rows(&library, &intern, &State::fresh(&intern), |id| (id == free.id).then(|| paused.clone()), today);
+        assert_eq!((rows[0].status, rows[0].chip.as_str()), (2, "Paused · since 7 Dec"));
+        assert_eq!(rows[0].progress, Plan::new(&free, &st, today).overall_progress());
+        assert_eq!((rows[1].status, rows[1].chip.as_str()), (1, "Active"));
+        assert_eq!(resume_week(&free, &paused, d(2027, 1, 20)), Some(2));
+    }
+
+    #[test]
+    fn week_goal_reaches_today_the_roadmap_and_the_week_page() {
+        let (rm, st) = applications();
+        let mut log = crate::dsa::DsaState::new(d(2026, 11, 28));
+        log.merge_sync([
+            ("two-sum".to_string(), d(2026, 12, 8), String::new()),
+            ("valid-palindrome".to_string(), d(2026, 12, 9), String::new()),
+            ("climbing-stairs".to_string(), d(2026, 12, 9), String::new()),
+        ]);
+        let view = DsaView::new(&log, crate::dsa::Catalog::bundled());
+        let plan = Plan::new(&rm, &st, d(2026, 12, 9)); // week 2
+        let t = today(&plan, &[], &view);
+        assert_eq!((t.dsa_done, t.dsa_target), (2, 20));
+        assert_eq!(t.dsa_patterns, "Arrays & Hashing, Two Pointers, Sliding Window");
+        assert_eq!((t.dsa_streak, t.dsa_today), (2, 2));
+        let cards = weeks(&plan, &view);
+        assert_eq!((cards[1].dsa_done, cards[1].dsa_target), (2, 20));
+        assert_eq!((cards[11].dsa_done, cards[11].dsa_target), (0, 0), "week 12 has no DSA goal");
+        let page = detail(&plan, 2, &view);
+        assert_eq!((page.dsa_done, page.dsa_target), (2, 20));
+        assert!(page.detail.contains("Prefix sums"), "the longer text is on the week page");
+        // The goal is its own number: it does not change the week's checklist progress.
+        assert_eq!(page.total as usize, plan.week_counts(2).1);
+        assert_eq!(page.done, 0);
+        // A week with no goal shows nothing.
+        let plan12 = Plan::new(&rm, &st, d(2027, 2, 17));
+        assert_eq!(today(&plan12, &[], &view).dsa_patterns, "");
+        assert_eq!(dsa_patterns_text(&[]), "any problem");
+    }
+
+    #[test]
+    fn internship_text_is_short() {
+        let (rm, _) = applications();
+        for w in rm.weeks() {
+            assert!(w.week.build.len() <= 80, "week {} build is {} characters", w.week.n, w.week.build.len());
+            assert!(!w.week.build.contains('\n') && w.week.build.matches(". ").count() == 0, "week {} build should be one sentence", w.week.n);
+            for g in &w.week.groups {
+                for item in &g.items {
+                    assert!(item.chars().count() <= 60, "week {}: \"{item}\" is {} characters", w.week.n, item.chars().count());
+                }
+            }
+            assert!(!w.week.detail.is_empty(), "week {} should keep its longer text", w.week.n);
+        }
     }
 }

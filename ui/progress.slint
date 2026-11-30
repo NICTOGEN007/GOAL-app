@@ -1,46 +1,168 @@
 import { Theme, Icons } from "theme.slint";
-import { Store, Nav, MonthCard, ExplainRow } from "store.slint";
-import { Icon, Ring, Reveal, Card, Tap, PillButton, IconButton, Chip, Bar, Label, PageTitle, Stat, TopicItem, IconTile } from "widgets.slint";
+import { Store, Nav, MonthCard, ExplainRow, ShipDot } from "store.slint";
+import { Icon, Ring, Reveal, Card, Tap, PillButton, IconButton, Chip, Bar, Label, PageTitle, Stat, StatRow, TopicItem, IconTile } from "widgets.slint";
 
 component Rating {
     in property <int> value;
     in property <color> tone;
     callback picked(int);
     property <[string]> names: ["Not yet", "Nearly", "Yes"];
-    height: 34px;
-    width: 174px;
+    height: 38px;
+    width: 186px;
     Rectangle {
-        border-radius: 17px;
+        border-radius: 19px;
         background: Theme.surface-3;
     }
 
+    // One third of the real width, so the highlight sits under its word even
+    // when the layout stretches the control.
+    property <length> segment: (root.width - 6px) / 3;
+
     Rectangle {
-        x: root.value * 58px + 3px;
+        x: root.value * root.segment + 3px;
         y: 3px;
-        width: 52px;
-        height: 28px;
-        border-radius: 14px;
-        background: root.value == 0 ? Theme.surface : root.value == 1 ? root.tone.with-alpha(0.45) : root.tone;
+        width: root.segment;
+        height: 32px;
+        border-radius: 16px;
+        background: root.value == 0 ? Theme.surface : root.value == 1 ? root.tone.with-alpha(0.5) : root.tone;
         animate x {
-            duration: 300ms;
-            easing: cubic-bezier(0.34, 1.4, 0.64, 1);
+            duration: 340ms;
+            easing: cubic-bezier(0.34, 1.6, 0.64, 1);
         }
         animate background { duration: 200ms; }
     }
 
-    HorizontalLayout {
-        for name[i] in root.names: Rectangle {
-            Text {
-                text: name;
-                font-size: 11.5px;
-                font-weight: 600;
-                color: root.value == i ? (i == 2 ? Theme.on-accent : Theme.text) : Theme.text-3;
+    // Fixed thirds rather than a layout, which would size each cell to its word.
+    for name[i] in root.names: Rectangle {
+        x: 3px + i * root.segment;
+        y: 3px;
+        width: root.segment;
+        height: 32px;
+        Text {
+            width: 100%;
+            height: 100%;
+            horizontal-alignment: center;
+            vertical-alignment: center;
+            text: name;
+            font-size: 12px;
+            font-weight: 800;
+            color: root.value == i ? (i == 2 ? Theme.on-candy : Theme.text) : Theme.text-3;
+        }
+
+        TouchArea {
+            clicked => {
+                root.picked(i);
+            }
+        }
+    }
+}
+
+component DayColumn {
+    in property <string> label;
+    in property <float> hours;
+    in property <float> target;
+    in property <bool> today;
+    in property <bool> future;
+    in property <float> t: 1;
+    property <length> track: 70px;
+    property <float> shown: hours;
+    animate shown {
+        duration: 700ms;
+        easing: cubic-bezier(0.34, 1.3, 0.64, 1);
+    }
+    VerticalLayout {
+        spacing: 8px;
+        Rectangle {
+            height: root.track;
+            // what the routine suggests for the day
+            Rectangle {
+                width: 24px;
+                height: max(8px, root.track * min(root.target, 4) / 4);
+                y: parent.height - self.height;
+                border-radius: 9px;
+                background: Theme.surface-3;
+                opacity: root.future ? 0.55 : 1;
             }
 
-            TouchArea {
-                clicked => {
-                    root.picked(i);
+            Rectangle {
+                width: 24px;
+                height: root.shown <= 0 ? 0px : max(8px, root.track * min(root.shown, 4) / 4) * root.t;
+                y: parent.height - self.height;
+                border-radius: 9px;
+                background: root.shown >= root.target && root.target > 0 ? Theme.mint : Theme.sky;
+            }
+        }
+
+        Text {
+            text: root.label;
+            horizontal-alignment: center;
+            font-size: 12px;
+            font-weight: root.today ? 800 : 700;
+            color: root.today ? Theme.text : Theme.text-3;
+        }
+    }
+}
+
+// One week of the "pushed something" strip.
+component PushDot {
+    in property <ShipDot> dot;
+    in property <float> t: 1;
+    property <bool> pushed: dot.state == 1;
+    Rectangle {
+        width: 30px;
+        height: 30px;
+        x: (parent.width - self.width) / 2;
+        y: (parent.height - self.height) / 2;
+        border-radius: 15px;
+        background: root.pushed ? Theme.mint : dot.state == 3 ? Theme.pink.with-alpha(0.2) : Theme.surface-3;
+        border-width: dot.state == 2 ? 2px : 0px;
+        border-color: Theme.mint;
+        opacity: dot.state == 4 ? 0.45 : 1;
+        transform-scale: root.pushed ? root.t : 1;
+        animate background { duration: 300ms; }
+        Text {
+            text: dot.n;
+            font-size: 12px;
+            font-weight: 800;
+            color: root.pushed ? Theme.on-candy : dot.state == 3 ? Theme.pink : Theme.text-3;
+        }
+    }
+}
+
+component GoalLine {
+    in property <string> text;
+    in property <string> value;
+    in property <bool> done;
+    in property <float> progress;
+    min-height: lay.min-height;
+    preferred-height: lay.preferred-height;
+    lay := VerticalLayout {
+        spacing: 8px;
+        Text {
+            text: root.text;
+            font-size: 15px;
+            font-weight: 700;
+            color: Theme.text;
+            wrap: word-wrap;
+        }
+
+        HorizontalLayout {
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                Bar {
+                    height: 10px;
+                    value: root.progress;
                 }
+            }
+
+            Text {
+                horizontal-stretch: 0;
+                text: root.value;
+                horizontal-alignment: right;
+                font-size: 14.5px;
+                font-weight: 800;
+                color: root.done ? Theme.mint : Theme.text-2;
             }
         }
     }
@@ -52,22 +174,23 @@ component MonthBlock {
     property <color> tone: Theme.month-color(m.n);
     Card {
         VerticalLayout {
-            padding: 20px;
+            padding: 18px;
             spacing: 12px;
             HorizontalLayout {
                 spacing: 14px;
                 VerticalLayout {
-                    spacing: 5px;
+                    spacing: 4px;
                     Label {
                         text: "MONTH \{m.n} · \{m.weeks-done}/\{m.weeks-total} WEEKS";
                         color: root.tone;
+                        overflow: elide;
                     }
 
                     Text {
                         text: m.title;
                         font-family: Theme.display;
                         font-size: 19px;
-                        font-weight: 700;
+                        font-weight: 800;
                         color: Theme.text;
                         wrap: word-wrap;
                     }
@@ -77,15 +200,15 @@ component MonthBlock {
                     alignment: start;
                     horizontal-stretch: 0;
                     Ring {
-                        size: 50px;
-                        thickness: 5px;
+                        size: 54px;
+                        thickness: 6px;
                         progress: m.progress * root.t;
                         color: root.tone;
                         Text {
                             text: "\{Math.round(m.progress * 100)}";
                             font-family: Theme.display;
-                            font-size: 15px;
-                            font-weight: 700;
+                            font-size: 16px;
+                            font-weight: 800;
                             color: Theme.text;
                         }
                     }
@@ -95,33 +218,30 @@ component MonthBlock {
             Text {
                 text: m.checkpoint;
                 font-size: 13.5px;
+                font-weight: 600;
                 color: Theme.text-2;
                 wrap: word-wrap;
             }
 
             VerticalLayout {
                 for e in Store.explains: VerticalLayout {
-                    if e.month == m.n: HorizontalLayout {
-                        padding-top: 7px;
-                        padding-bottom: 7px;
-                        spacing: 10px;
+                    if e.month == m.n: VerticalLayout {
+                        padding-top: 8px;
+                        padding-bottom: 8px;
+                        spacing: 8px;
                         Text {
                             text: e.text;
-                            vertical-alignment: center;
-                            font-size: 14.5px;
+                            font-size: 15px;
+                            font-weight: 600;
                             color: Theme.text;
                             wrap: word-wrap;
                         }
 
-                        VerticalLayout {
-                            alignment: center;
-                            horizontal-stretch: 0;
-                            Rating {
-                                value: e.rating;
-                                tone: root.tone;
-                                picked(v) => {
-                                    Store.rate-explain(e.key, v);
-                                }
+                        Rating {
+                            value: e.rating;
+                            tone: root.tone;
+                            picked(v) => {
+                                Store.rate-explain(e.key, v);
                             }
                         }
                     }
@@ -151,7 +271,7 @@ export component ProgressPage inherits Rectangle {
             t: 1;
             in {
                 animate t {
-                    duration: 1000ms;
+                    duration: 1100ms;
                     easing: linear;
                 }
             }
@@ -163,9 +283,9 @@ export component ProgressPage inherits Rectangle {
             width: root.width;
             padding-left: Theme.pad;
             padding-right: Theme.pad;
-            padding-top: root.top-inset + 22px;
-            padding-bottom: root.bottom-inset + 124px;
-            spacing: 14px;
+            padding-top: root.top-inset + 20px;
+            padding-bottom: root.bottom-inset + 130px;
+            spacing: 16px;
             alignment: start;
             Reveal {
                 t: root.t;
@@ -174,15 +294,17 @@ export component ProgressPage inherits Rectangle {
                     PageTitle {
                         eyebrow: "THE WHOLE PLAN";
                         title: "Progress";
+                        tone: Theme.mint;
                     }
 
                     VerticalLayout {
-                        alignment: end;
+                        alignment: start;
                         horizontal-stretch: 0;
+                        padding-top: 14px;
                         IconButton {
                             icon: Icons.settings;
                             tint: Theme.text-2;
-                            size: 40px;
+                            size: 46px;
                             tapped => {
                                 Nav.page = 2;
                             }
@@ -195,19 +317,14 @@ export component ProgressPage inherits Rectangle {
                 t: root.t;
                 index: 1;
                 Card {
-                    Rectangle {
-                        border-radius: parent.border-radius;
-                        background: @linear-gradient(135deg, Theme.accent.with-alpha(0.12) 0%, Theme.accent.with-alpha(0) 55%);
-                    }
-
                     VerticalLayout {
-                        padding: 22px;
+                        padding: 20px;
                         spacing: 20px;
                         HorizontalLayout {
                             alignment: center;
                             Ring {
                                 size: 168px;
-                                thickness: 15px;
+                                thickness: 16px;
                                 progress: Store.stats.overall * min(root.t * 1.6, 1);
                                 VerticalLayout {
                                     alignment: center;
@@ -216,53 +333,176 @@ export component ProgressPage inherits Rectangle {
                                         horizontal-alignment: center;
                                         font-family: Theme.display;
                                         font-size: 42px;
-                                        font-weight: 700;
+                                        font-weight: 800;
                                         color: Theme.text;
                                     }
 
                                     Text {
                                         text: "of the roadmap";
                                         horizontal-alignment: center;
-                                        font-size: 12.5px;
-                                        color: Theme.text-3;
+                                        font-size: 13px;
+                                        font-weight: 700;
+                                        color: Theme.text-2;
                                     }
                                 }
                             }
                         }
 
-                        HorizontalLayout {
+                        StatRow {
                             Stat {
                                 value: Store.stats.hours;
-                                label: "Hours logged";
+                                label: "Hours";
+                                tone: Theme.sky;
                             }
 
                             Stat {
                                 value: "\{Store.stats.weeks-kept}/\{Store.stats.weeks-total}";
-                                label: "Weeks shipped";
+                                label: "Shipped";
+                                tone: Theme.mint;
                             }
 
                             Stat {
                                 value: "\{Store.stats.topics-done}/\{Store.stats.topics-total}";
                                 label: "Topics";
+                                tone: Theme.grape;
                             }
                         }
 
                         if Store.stats.finish != "": HorizontalLayout {
                             spacing: 8px;
-                            alignment: start;
+                            alignment: center;
                             VerticalLayout {
                                 alignment: center;
                                 Icon {
                                     source: Icons.calendar;
-                                    size: 15px;
+                                    size: 16px;
                                     tint: Theme.text-3;
                                 }
                             }
 
                             Text {
-                                text: "On current dates you finish " + Store.stats.finish;
-                                font-size: 13px;
+                                text: "You finish " + Store.stats.finish;
+                                font-size: 13.5px;
+                                font-weight: 700;
                                 color: Theme.text-2;
+                                overflow: elide;
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- hours this week ----
+            if Store.today.phase != 0: Reveal {
+                t: root.t;
+                index: 2;
+                Card {
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 16px;
+                        HorizontalLayout {
+                            spacing: 10px;
+                            VerticalLayout {
+                                spacing: 2px;
+                                Label {
+                                    text: "HOURS THIS WEEK";
+                                }
+
+                                HorizontalLayout {
+                                    alignment: start;
+                                    spacing: 8px;
+                                    Text {
+                                        text: Store.today.hours-label;
+                                        font-family: Theme.display;
+                                        font-size: 32px;
+                                        font-weight: 800;
+                                        color: Theme.text;
+                                    }
+
+                                    VerticalLayout {
+                                        alignment: end;
+                                        padding-bottom: 6px;
+                                        Text {
+                                            text: "of \{Store.today.budget-min}–\{Store.today.budget-max} h";
+                                            font-size: 14px;
+                                            font-weight: 700;
+                                            color: Theme.text-3;
+                                        }
+                                    }
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: start;
+                                horizontal-stretch: 0;
+                                Chip {
+                                    text: Store.today.hours-week >= Store.today.budget-min ? "Budget met" : "\{Math.round((Store.today.budget-min - Store.today.hours-week) * 10) / 10} h to go";
+                                    tone: Store.today.hours-week >= Store.today.budget-min ? Theme.mint : Theme.text-2;
+                                }
+                            }
+                        }
+
+                        HorizontalLayout {
+                            spacing: 6px;
+                            for day in Store.days: DayColumn {
+                                label: day.label;
+                                hours: day.hours;
+                                target: day.target;
+                                today: day.today;
+                                future: day.future;
+                                t: min(root.t * 1.4, 1);
+                            }
+                        }
+                    }
+                }
+            }
+
+            // ---- weekly pushes ----
+            Reveal {
+                t: root.t;
+                index: 3;
+                Card {
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 14px;
+                        VerticalLayout {
+                            spacing: 8px;
+                            Label {
+                                text: "WEEKLY PUSHES";
+                            }
+
+                            Text {
+                                text: "\{Store.stats.weeks-kept} of \{Store.stats.weeks-total} weeks shipped";
+                                font-family: Theme.display;
+                                font-size: 20px;
+                                font-weight: 800;
+                                color: Theme.text;
+                                wrap: word-wrap;
+                            }
+
+                            HorizontalLayout {
+                                alignment: start;
+                                Chip {
+                                    text: Store.stats.streak == 1 ? "1 week streak" : "\{Store.stats.streak} week streak";
+                                    tone: Store.stats.streak > 0 ? Theme.orange : Theme.text-3;
+                                    icon: Icons.flame;
+                                    height: 30px;
+                                }
+                            }
+                        }
+
+                        Rectangle {
+                            property <length> cell: self.width / 10;
+                            height: Math.ceil(Store.ship-dots.length / 10) * self.cell;
+                            for dot[i] in Store.ship-dots: Rectangle {
+                                x: Math.mod(i, 10) * parent.cell;
+                                y: Math.floor(i / 10) * parent.cell;
+                                width: parent.cell;
+                                height: parent.cell;
+                                PushDot {
+                                    dot: dot;
+                                    t: min(root.t * 1.6, 1);
+                                }
                             }
                         }
                     }
@@ -271,41 +511,20 @@ export component ProgressPage inherits Rectangle {
 
             Reveal {
                 t: root.t;
-                index: 2;
+                index: 4;
                 Card {
                     VerticalLayout {
-                        padding: 20px;
+                        padding: 18px;
                         spacing: 16px;
                         Label {
                             text: "BY THE END YOU WILL HAVE";
                         }
 
-                        for g in Store.goals: VerticalLayout {
-                            spacing: 8px;
-                            HorizontalLayout {
-                                spacing: 10px;
-                                Text {
-                                    horizontal-stretch: 1;
-                                    text: g.text;
-                                    font-size: 14.5px;
-                                    color: Theme.text;
-                                    wrap: word-wrap;
-                                }
-
-                                Text {
-                                    horizontal-stretch: 0;
-                                    text: g.value;
-                                    horizontal-alignment: right;
-                                    font-size: 14px;
-                                    font-weight: 700;
-                                    color: g.done ? Theme.accent : Theme.text-2;
-                                }
-                            }
-
-                            Bar {
-                                height: 6px;
-                                value: g.progress * min(root.t * 1.6, 1);
-                            }
+                        for g in Store.goals: GoalLine {
+                            text: g.text;
+                            value: g.value;
+                            done: g.done;
+                            progress: g.progress * min(root.t * 1.6, 1);
                         }
                     }
                 }
@@ -313,7 +532,7 @@ export component ProgressPage inherits Rectangle {
 
             for m[i] in Store.months: Reveal {
                 t: root.t;
-                index: i + 3;
+                index: i + 5;
                 MonthBlock {
                     m: m;
                     t: min(root.t * 1.5, 1);
@@ -322,13 +541,13 @@ export component ProgressPage inherits Rectangle {
 
             if Store.profiles.length > 0: Reveal {
                 t: root.t;
-                index: 6;
+                index: 7;
                 Card {
                     VerticalLayout {
-                        padding-left: 18px;
-                        padding-right: 18px;
-                        padding-top: 20px;
-                        padding-bottom: 10px;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-top: 18px;
+                        padding-bottom: 8px;
                         Label {
                             text: "PROFILES";
                         }
@@ -349,13 +568,13 @@ export component ProgressPage inherits Rectangle {
             }
             if Store.courses.length > 0: Reveal {
                 t: root.t;
-                index: 7;
+                index: 8;
                 Card {
                     VerticalLayout {
-                        padding-left: 18px;
-                        padding-right: 18px;
-                        padding-top: 20px;
-                        padding-bottom: 12px;
+                        padding-left: 16px;
+                        padding-right: 16px;
+                        padding-top: 18px;
+                        padding-bottom: 10px;
                         Label {
                             text: "LONGER COURSES";
                         }
@@ -368,7 +587,7 @@ export component ProgressPage inherits Rectangle {
                             min-height: cl.min-height;
                             preferred-height: cl.preferred-height;
                             Tap {
-                                radius: 14px;
+                                radius: 16px;
                                 clicked => {
                                     Store.open-url(c.url);
                                 }
@@ -384,8 +603,8 @@ export component ProgressPage inherits Rectangle {
                                     spacing: 3px;
                                     Text {
                                         text: c.label;
-                                        font-size: 15px;
-                                        font-weight: 600;
+                                        font-size: 15.5px;
+                                        font-weight: 800;
                                         color: Theme.text;
                                         wrap: word-wrap;
                                     }
@@ -393,6 +612,7 @@ export component ProgressPage inherits Rectangle {
                                     Text {
                                         text: c.covers;
                                         font-size: 13px;
+                                        font-weight: 600;
                                         color: Theme.text-2;
                                         wrap: word-wrap;
                                     }
@@ -402,7 +622,7 @@ export component ProgressPage inherits Rectangle {
                                     alignment: center;
                                     horizontal-stretch: 0;
                                     Chip {
-                                        height: 24px;
+                                        height: 26px;
                                         text: "Wk " + c.weeks;
                                     }
                                 }

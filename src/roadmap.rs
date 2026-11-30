@@ -4,6 +4,7 @@
 use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_ROADMAP: &str = include_str!("../assets/roadmap.json");
+pub const INTERNSHIP_ROADMAP: &str = include_str!("../assets/internship-2027.json");
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase", default)]
@@ -61,14 +62,40 @@ pub struct Project {
     pub desc: String,
 }
 
+/// The tracker tab. Built for outreach messages, but the wording can be
+/// changed to track something else (applications, say). Every wording field
+/// falls back to the outreach text, so older roadmaps look the same.
 #[derive(Serialize, Deserialize, Clone, Debug)]
 #[serde(rename_all = "camelCase", default)]
 pub struct OutreachCfg {
     pub target: u32,
     pub from_month: u32,
     pub channels: Vec<String>,
+    /// Text of the note card (pricing, where to apply, ...).
     pub pricing: String,
     pub tip: String,
+    /// Navigation label and page title.
+    pub tab: String,
+    /// Small heading above the title.
+    pub eyebrow: String,
+    /// What is being counted, plural: "messages".
+    pub unit: String,
+    /// Five statuses. Index 3 is the success state, index 4 is closed.
+    pub statuses: Vec<String>,
+    /// Labels for the three counters under the ring (statuses 1+, 2+, 3).
+    pub stat_labels: Vec<String>,
+    /// The thing the whole roadmap is aiming for.
+    pub goal: String,
+    pub goal_done: String,
+    /// One line on the Progress screen for the goal.
+    pub goal_line: String,
+    /// One line on the Progress screen for the count.
+    pub progress_label: String,
+    pub note_title: String,
+    /// Placeholder of the first field when logging an entry.
+    pub who: String,
+    /// Subtitle of the tracker page. `{target}` is replaced by the target.
+    pub pitch: String,
 }
 
 impl Default for OutreachCfg {
@@ -79,8 +106,68 @@ impl Default for OutreachCfg {
             channels: vec!["Email".into(), "LinkedIn".into()],
             pricing: String::new(),
             tip: String::new(),
+            tab: "Outreach".into(),
+            eyebrow: "GET CLIENTS".into(),
+            unit: "messages".into(),
+            statuses: ["Sent", "Replied", "Call", "Won", "Closed"].map(String::from).to_vec(),
+            stat_labels: ["Replied", "Calls", "Won"].map(String::from).to_vec(),
+            goal: "First paid client".into(),
+            goal_done: "The goal of the whole roadmap.".into(),
+            goal_line: "A paid client, even a small one".into(),
+            progress_label: "Personalised outreach messages".into(),
+            note_title: "PRICING STARTING POINT".into(),
+            who: "Who did you message?".into(),
+            pitch: "{target}+ tailored messages, then one paid client.".into(),
         }
     }
+}
+
+impl OutreachCfg {
+    /// Exactly five status names, filling gaps from the defaults.
+    pub fn status_names(&self) -> Vec<String> {
+        fill(&self.statuses, &OutreachCfg::default().statuses)
+    }
+
+    /// Exactly three counter labels, filling gaps from the defaults.
+    pub fn stat_names(&self) -> Vec<String> {
+        fill(&self.stat_labels, &OutreachCfg::default().stat_labels)
+    }
+
+    /// "message" for "messages".
+    pub fn unit_singular(&self) -> String {
+        let unit = self.unit.trim();
+        unit.strip_suffix('s').unwrap_or(unit).to_string()
+    }
+
+    /// "a message" / "an application".
+    pub fn unit_with_article(&self) -> String {
+        let one = self.unit_singular();
+        let article = if one.chars().next().is_some_and(|c| "aeiouAEIOU".contains(c)) { "an" } else { "a" };
+        format!("{article} {one}")
+    }
+
+    /// What gets sent each week: "outreach messages", "applications".
+    pub fn weekly_noun(&self) -> String {
+        let tab = self.tab.trim().to_lowercase();
+        if tab == self.unit.trim().to_lowercase() {
+            self.unit.trim().to_string()
+        } else {
+            format!("{tab} {}", self.unit.trim())
+        }
+    }
+
+    pub fn pitch_text(&self) -> String {
+        self.pitch.replace("{target}", &self.target.to_string())
+    }
+}
+
+/// `names` with blanks and missing entries taken from `fallback`.
+fn fill(names: &[String], fallback: &[String]) -> Vec<String> {
+    fallback
+        .iter()
+        .enumerate()
+        .map(|(i, d)| names.get(i).map(|n| n.trim()).filter(|n| !n.is_empty()).unwrap_or(d).to_string())
+        .collect()
 }
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
@@ -108,7 +195,15 @@ pub struct Week {
     pub n: u32,
     pub title: String,
     pub groups: Vec<Group>,
+    /// One short sentence about the week's build.
     pub build: String,
+    /// Longer text for the week page: the details behind the checklist.
+    pub detail: String,
+    /// DSA patterns (names as in the DSA sheets, for example "Two Pointers")
+    /// whose solves count toward `dsa_target`. Empty means any problem.
+    pub dsa: Vec<String>,
+    /// Problems to solve during the week. 0 means the week has no DSA goal.
+    pub dsa_target: u32,
     pub project: Option<String>,
     /// Whether the week is expected to end with a GitHub push.
     pub ship: bool,
@@ -122,6 +217,9 @@ impl Default for Week {
             title: String::new(),
             groups: Vec::new(),
             build: String::new(),
+            detail: String::new(),
+            dsa: Vec::new(),
+            dsa_target: 0,
             project: None,
             ship: true,
             links: Vec::new(),
@@ -150,6 +248,11 @@ pub struct Course {
     pub url: String,
     pub covers: String,
     pub weeks: String,
+}
+
+/// Every roadmap that ships with the app, the default one first.
+pub fn builtins() -> Vec<Roadmap> {
+    [DEFAULT_ROADMAP, INTERNSHIP_ROADMAP].iter().map(|json| Roadmap::parse(json).expect("bundled roadmap is valid")).collect()
 }
 
 /// A week together with where it sits in the roadmap.
@@ -256,6 +359,96 @@ mod tests {
             assert!(w.week.links.iter().all(|l| l.url.starts_with("https://")));
         }
         assert_eq!(rm.routine_for(6).unwrap().kind, "build");
+    }
+
+    #[test]
+    fn both_builtins_parse() {
+        let all = builtins();
+        assert_eq!(all.len(), 2);
+        assert_eq!(all[0].id, "ai-freelancing-m1-3");
+        assert_eq!(all[1].id, "summer-internship-2027");
+    }
+
+    #[test]
+    fn internship_roadmap_is_complete() {
+        let rm = Roadmap::parse(INTERNSHIP_ROADMAP).unwrap();
+        assert_eq!(rm.months.len(), 5);
+        let weeks = rm.weeks();
+        assert_eq!(weeks.len(), 20);
+        let numbers: Vec<u32> = weeks.iter().map(|w| w.week.n).collect();
+        assert_eq!(numbers, (1..=20).collect::<Vec<u32>>());
+        for w in &weeks {
+            assert!((2..=4).contains(&w.week.groups.len()), "week {} has {} groups", w.week.n, w.week.groups.len());
+            assert!((2..=4).contains(&w.week.links.len()), "week {} has {} links", w.week.n, w.week.links.len());
+            assert!(!w.week.build.is_empty());
+            assert!(w.week.links.iter().all(|l| l.url.starts_with("https://") && !l.label.is_empty()));
+            assert_eq!(w.week.ship, w.week.n != 20, "only week 20 has no push");
+        }
+        assert!(rm.courses.iter().all(|c| c.url.starts_with("https://")));
+        assert_eq!(rm.projects.len(), 2);
+        assert!(rm.projects.iter().all(|p| rm.week(p.week).is_some()));
+        assert!(rm.is_skippable(15));
+        assert!(rm.is_critical(16));
+        assert_eq!(rm.budget.min_hours, 20.0);
+        // The week-1 deadline items are there.
+        let w1 = rm.week(1).unwrap().week;
+        let text = w1.groups.iter().flat_map(|g| std::iter::once(&g.title).chain(g.items.iter())).cloned().collect::<Vec<_>>().join("\n");
+        for needle in ["Student Researcher", "4 Dec 2026", "STEP", "40 companies", "heapq", "bisect", "Counter", "defaultdict", "deque"] {
+            assert!(text.contains(needle), "week 1 should mention {needle}");
+        }
+    }
+
+    #[test]
+    fn tracker_wording_defaults_to_the_outreach_text() {
+        // The freelancing roadmap says nothing about wording, so it gets the old strings.
+        let cfg = Roadmap::default_roadmap().outreach;
+        assert_eq!(cfg.tab, "Outreach");
+        assert_eq!(cfg.eyebrow, "GET CLIENTS");
+        assert_eq!(cfg.unit, "messages");
+        assert_eq!(cfg.status_names(), ["Sent", "Replied", "Call", "Won", "Closed"]);
+        assert_eq!(cfg.stat_names(), ["Replied", "Calls", "Won"]);
+        assert_eq!(cfg.goal, "First paid client");
+        assert_eq!(cfg.goal_done, "The goal of the whole roadmap.");
+        assert_eq!(cfg.note_title, "PRICING STARTING POINT");
+        assert_eq!(cfg.who, "Who did you message?");
+        assert_eq!(cfg.pitch_text(), "50+ tailored messages, then one paid client.");
+        assert_eq!(cfg.unit_with_article(), "a message");
+        assert_eq!(cfg.weekly_noun(), "outreach messages");
+        // An old import with only the original fields is the same.
+        let old = Roadmap::parse(r#"{"id":"x","title":"t","outreach":{"target":5,"channels":["Email"]},"months":[{"weeks":[{"n":1}]}]}"#).unwrap();
+        assert_eq!(old.outreach.tab, "Outreach");
+        assert_eq!(old.outreach.status_names().len(), 5);
+    }
+
+    #[test]
+    fn internship_tracker_uses_application_wording() {
+        let cfg = Roadmap::parse(INTERNSHIP_ROADMAP).unwrap().outreach;
+        assert_eq!(cfg.tab, "Applications");
+        assert_eq!(cfg.eyebrow, "GET AN INTERNSHIP");
+        assert_eq!(cfg.status_names(), ["Applied", "OA", "Interview", "Offer", "Rejected"]);
+        assert_eq!(cfg.goal, "Internship offer");
+        assert_eq!(cfg.target, 100);
+        assert_eq!(cfg.unit_with_article(), "an application");
+        assert_eq!(cfg.weekly_noun(), "applications");
+    }
+
+    #[test]
+    fn short_status_lists_are_filled_in() {
+        let rm = Roadmap::parse(r#"{"id":"x","title":"t","outreach":{"statuses":["A","","C"]},"months":[{"weeks":[{"n":1}]}]}"#).unwrap();
+        assert_eq!(rm.outreach.status_names(), ["A", "Replied", "C", "Won", "Closed"]);
+    }
+
+    #[test]
+    fn dsa_goal_fields_are_optional() {
+        // A roadmap from before 0.3.0 has none of them.
+        let old = Roadmap::parse(r#"{"id":"x","title":"t","months":[{"weeks":[{"n":1,"build":"b"}]}]}"#).unwrap();
+        let week = old.week(1).unwrap().week;
+        assert!(week.dsa.is_empty() && week.dsa_target == 0 && week.detail.is_empty());
+        let new = Roadmap::parse(r#"{"id":"x","title":"t","months":[{"weeks":[{"n":1,"dsa":["Trees"],"dsaTarget":15,"detail":"More"}]}]}"#).unwrap();
+        let week = new.week(1).unwrap().week;
+        assert_eq!((week.dsa.as_slice(), week.dsa_target, week.detail.as_str()), (&["Trees".to_string()][..], 15, "More"));
+        // The freelancing roadmap has no DSA goals.
+        assert!(Roadmap::default_roadmap().weeks().iter().all(|w| w.week.dsa_target == 0));
     }
 
     #[test]

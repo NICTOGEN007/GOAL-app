@@ -1,12 +1,15 @@
 //! Roadmap tracker. The UI is in `ui/*.slint`; this crate holds the data,
 //! the schedule logic and the glue between the two.
 
+pub mod dsa;
 pub mod github;
+pub mod leetcode;
 pub mod plan;
 pub mod platform;
 pub mod roadmap;
 pub mod state;
 mod vm;
+mod vm_dsa;
 
 #[cfg(not(target_os = "android"))]
 pub mod shots;
@@ -18,11 +21,12 @@ use std::rc::Rc;
 
 use slint::{ComponentHandle, Model, ModelRc, SharedString, VecModel};
 
+use crate::dsa::{Catalog, DsaState, View as DsaView};
 use crate::github::RepoPush;
 use crate::plan::Plan;
 use crate::platform::Platform;
-use crate::roadmap::{Roadmap, DEFAULT_ROADMAP};
-use crate::state::{Imported, Outreach, Ship, State, Storage, OUTREACH_STATUSES};
+use crate::roadmap::Roadmap;
+use crate::state::{Imported, Outreach, Ship, State, Storage};
 
 thread_local! {
     static APP: RefCell<Option<Rc<RefCell<App>>>> = const { RefCell::new(None) };
@@ -57,6 +61,10 @@ struct Models {
     goals: Rc<VecModel<GoalRow>>,
     profiles: Rc<VecModel<CheckRow>>,
     courses: Rc<VecModel<CourseRow>>,
+    roadmaps: Rc<VecModel<RoadmapRow>>,
+    dsa_sheets: Rc<VecModel<DsaSheetChip>>,
+    dsa_rows: Rc<VecModel<DsaRow>>,
+    dsa_heat: Rc<VecModel<HeatCell>>,
 }
 
 fn sync<T: Clone + PartialEq + 'static>(model: &Rc<VecModel<T>>, rows: Vec<T>) {
@@ -88,10 +96,21 @@ pub struct App {
     github_message: String,
     last_github_check: i64,
     pending_import: Option<Imported>,
+    /// Id of the roadmap waiting for the switch confirmation.
+    pending_switch: Option<String>,
     awaiting_import_until: i64,
+    /// The DSA log, shared by every roadmap.
+    dsa: DsaState,
+    /// A LeetCode login is saved on the phone.
+    lc_logged_in: bool,
+    lc_syncing: bool,
+    last_lc_attempt: i64,
+    awaiting_login_until: i64,
     last_schedule: String,
     last_day: chrono::NaiveDate,
     ticker: slint::Timer,
+    /// Keeps "Synced 2 min ago" and the greeting current while the app stays open.
+    clock_timer: slint::Timer,
     toast_timer: slint::Timer,
     celebrate_timer: slint::Timer,
 }
@@ -99,8 +118,16 @@ pub struct App {
 impl App {
     fn new(ui: &AppWindow, platform: Platform) -> App {
         let storage = Storage::new(platform.data_dir());
+        storage.migrate_library();
         let rm = storage.load_roadmap();
         let st = storage.load_state(&rm);
+        // The first time the log is created fixes the fresh-start date.
+        let dsa_is_new = !storage.has_dsa();
+        let dsa = storage.load_dsa(platform::today());
+        if dsa_is_new {
+            let _ = storage.save_dsa(&dsa);
+        }
+        let lc_logged_in = leetcode::load_session(storage.dir()).is_some();
         App {
             ui: ui.as_weak(),
             platform,
@@ -114,10 +141,17 @@ impl App {
             github_message: String::new(),
             last_github_check: 0,
             pending_import: None,
+            pending_switch: None,
             awaiting_import_until: 0,
+            dsa,
+            lc_logged_in,
+            lc_syncing: false,
+            last_lc_attempt: 0,
+            awaiting_login_until: 0,
             last_schedule: String::new(),
             last_day: platform::today(),
             ticker: slint::Timer::default(),
+            clock_timer: slint::Timer::default(),
             toast_timer: slint::Timer::default(),
             celebrate_timer: slint::Timer::default(),
         }
@@ -141,7 +175,10 @@ impl App {
         store.set_goals(m.goals.clone().into());
         store.set_profiles(m.profiles.clone().into());
         store.set_courses(m.courses.clone().into());
-        store.set_statuses(strings(OUTREACH_STATUSES));
+        store.set_roadmaps(m.roadmaps.clone().into());
+        store.set_dsa_sheets(m.dsa_sheets.clone().into());
+        store.set_dsa_rows(m.dsa_rows.clone().into());
+        store.set_dsa_heat(m.dsa_heat.clone().into());
     }
 
     /// Pushes everything derived from roadmap + state into the UI.
@@ -151,6 +188,7 @@ impl App {
         let today = platform::today();
         self.last_day = today;
         let plan = Plan::new(&self.rm, &self.st, today);
+        let dsa = DsaView::new(&self.dsa, Catalog::bundled());
         let m = &self.models;
 
         store.set_onboarded(self.st.start.is_some());
@@ -164,15 +202,18 @@ impl App {
         store.set_start_default(if chrono::Datelike::weekday(&today).num_days_from_monday() >= 3 { 1 } else { 0 });
         store.set_stage_labels(strings(&self.rm.project_stages));
         store.set_channels(strings(&self.rm.outreach.channels));
+        store.set_statuses(strings(self.rm.outreach.status_names()));
+        store.set_tracker_label(self.rm.outreach.tab.as_str().into());
 
-        store.set_today(vm::today(&plan, &self.hits));
+        store.set_greeting(vm::greeting(chrono::Timelike::hour(&platform::now_local())).into());
+        store.set_today(vm::today(&plan, &self.hits, &dsa));
         sync(&m.today_topics, vm::today_topics(&plan));
         sync(&m.days, vm::days(&plan));
-        sync(&m.weeks, vm::weeks(&plan));
+        sync(&m.weeks, vm::weeks(&plan, &dsa));
         store.set_roadmap_summary(vm::roadmap_summary(&plan).into());
 
         if self.detail_week != 0 {
-            store.set_detail(vm::detail(&plan, self.detail_week));
+            store.set_detail(vm::detail(&plan, self.detail_week, &dsa));
             sync(&m.detail_topics, vm::detail_topics(&plan, self.detail_week));
             sync(&m.detail_links, vm::detail_links(&plan, self.detail_week));
             sync(&m.repo_hits, vm::repo_hits(&plan, &self.hits, self.detail_week));
@@ -182,7 +223,7 @@ impl App {
 
         sync(&m.projects, vm::projects(&plan));
         sync(&m.ship_dots, vm::ship_dots(&plan));
-        sync(&m.outreach, vm::outreach(&self.st));
+        sync(&m.outreach, vm::outreach(&self.st, today));
         store.set_outreach_vm(vm::outreach_vm(&plan));
         sync(&m.months, vm::months(&plan));
         sync(&m.checks, vm::checks(&self.rm, &self.st));
@@ -192,6 +233,13 @@ impl App {
         sync(&m.courses, vm::courses(&self.rm));
         store.set_stats(vm::stats(&plan));
         store.set_settings(vm::settings(&plan, self.platform.is_native()));
+        let library = self.storage.library();
+        sync(&m.roadmaps, vm::roadmap_rows(&library, &self.rm, &self.st, |id| self.storage.archived_state(id), today));
+        let conn = vm_dsa::Connection { has_session: self.lc_logged_in, syncing: self.lc_syncing, now: platform::now_secs() };
+        store.set_dsa(vm_dsa::dsa_vm(&dsa, &plan, &conn));
+        sync(&m.dsa_sheets, vm_dsa::sheet_chips(&dsa));
+        sync(&m.dsa_rows, vm_dsa::rows(&dsa));
+        sync(&m.dsa_heat, vm_dsa::heat(&dsa, today, 16));
         store.set_timer_running(self.st.timer_started.is_some());
         self.update_timer_text();
         self.update_ticker();
@@ -204,6 +252,14 @@ impl App {
         }
         self.refresh();
         self.write_schedule();
+    }
+
+    /// Saves the DSA log and refreshes the UI.
+    fn commit_dsa(&mut self) {
+        if let Err(e) = self.storage.save_dsa(&self.dsa) {
+            self.toast(&format!("Could not save: {e}"));
+        }
+        self.refresh();
     }
 
     fn write_schedule(&mut self) {
@@ -268,7 +324,8 @@ impl App {
 
     /// The one-second tick only runs while something needs it.
     fn update_ticker(&mut self) {
-        let needed = self.st.timer_started.is_some() || self.awaiting_import_until > platform::now_secs();
+        let now = platform::now_secs();
+        let needed = self.st.timer_started.is_some() || self.awaiting_import_until > now || self.awaiting_login_until > now;
         if needed && !self.ticker.running() {
             self.ticker.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(1), || with_app(|app| app.tick()));
         } else if !needed && self.ticker.running() {
@@ -280,6 +337,9 @@ impl App {
         self.update_timer_text();
         if self.awaiting_import_until > 0 {
             self.check_import();
+        }
+        if self.awaiting_login_until > 0 {
+            self.check_login();
         }
         if platform::today() != self.last_day {
             self.refresh();
@@ -418,11 +478,16 @@ impl App {
 
     // ---- outreach ----
 
-    fn add_outreach(&mut self, name: &str, channel: &str, note: &str) {
+    fn add_outreach(&mut self, name: &str, channel: &str, note: &str, deadline: &str) {
         let name = name.trim();
         if name.is_empty() {
             return;
         }
+        let today = platform::today();
+        let (deadline, bad_deadline) = match state::parse_deadline(deadline, today) {
+            Ok(date) => (date, None),
+            Err(message) => (None, Some(message)),
+        };
         let id = self.st.next_outreach_id.max(1);
         self.st.next_outreach_id = id + 1;
         self.st.outreach.push(Outreach {
@@ -431,18 +496,35 @@ impl App {
             channel: channel.to_string(),
             note: note.trim().to_string(),
             status: 0,
-            date: Some(platform::today()),
+            date: Some(today),
+            deadline,
         });
         let sent = self.st.outreach_sent() as u32;
-        let target = self.rm.outreach.target;
-        if target > 0 && sent == target {
-            self.celebrate(&format!("{target} messages sent"), "Outreach target reached. Keep the habit going.");
+        let cfg = &self.rm.outreach;
+        let one = vm::capitalise(&cfg.unit_singular());
+        let target = cfg.target;
+        if let Some(message) = bad_deadline {
+            self.toast(&format!("{message}. Saved without a deadline."));
+        } else if target > 0 && sent == target {
+            self.celebrate(&format!("{target} {} sent", cfg.unit), &format!("{} target reached. Keep the habit going.", cfg.tab));
         } else if target > 0 {
-            self.toast(&format!("Message {sent} of {target} logged"));
+            self.toast(&format!("{one} {sent} of {target} logged"));
         } else {
-            self.toast("Message logged");
+            self.toast(&format!("{one} logged"));
         }
         self.commit();
+    }
+
+    fn set_outreach_deadline(&mut self, id: u32, text: &str) {
+        match state::parse_deadline(text, platform::today()) {
+            Ok(date) => {
+                if let Some(o) = self.st.outreach.iter_mut().find(|o| o.id == id) {
+                    o.deadline = date;
+                }
+                self.commit();
+            }
+            Err(message) => self.toast(&format!("{message}. Try 4 Dec or 2026-12-04.")),
+        }
     }
 
     fn set_outreach_status(&mut self, id: u32, status: u8) {
@@ -451,7 +533,7 @@ impl App {
             o.status = status.min(4);
         }
         if !had_client && self.st.has_client() {
-            self.celebrate("First paid client", "That was the goal of the whole roadmap.");
+            self.celebrate_goal();
         }
         self.commit();
     }
@@ -466,12 +548,19 @@ impl App {
         if self.st.client_won {
             self.st.client_won = false;
         } else if had_client {
-            self.toast("Already counted from a message marked Won");
+            let won = self.rm.outreach.status_names()[3].clone();
+            self.toast(&format!("Already counted from {} marked {won}", self.rm.outreach.unit_with_article()));
         } else {
             self.st.client_won = true;
-            self.celebrate("First paid client", "That was the goal of the whole roadmap.");
+            self.celebrate_goal();
         }
         self.commit();
+    }
+
+    /// The tracker's goal was just reached.
+    fn celebrate_goal(&self) {
+        let cfg = &self.rm.outreach;
+        self.celebrate(&cfg.goal, &format!("That was {}", vm::lower_first(&cfg.goal_done)));
     }
 
     // ---- time ----
@@ -632,11 +721,201 @@ impl App {
         }
     }
 
+    // ---- DSA ----
+
+    fn select_sheet(&mut self, id: &str) {
+        if Catalog::bundled().sheet(id).is_some() {
+            self.dsa.active_sheet = id.to_string();
+            self.commit_dsa();
+        }
+    }
+
+    fn toggle_section(&mut self, key: &str) {
+        let sheet = self.dsa.active_sheet.as_str();
+        let valid = key
+            .strip_prefix(sheet)
+            .and_then(|rest| rest.strip_prefix('/'))
+            .and_then(|i| i.parse::<usize>().ok())
+            .is_some_and(|i| Catalog::bundled().sheet(sheet).is_some_and(|s| i < s.sections.len()));
+        if valid {
+            self.dsa.toggle_section(key);
+            self.commit_dsa();
+        }
+    }
+
+    /// Ticks a problem by hand, or takes the tick away.
+    fn toggle_solved(&mut self, slug: &str) {
+        let catalog = Catalog::bundled();
+        if catalog.problem(slug).is_none() {
+            return;
+        }
+        let today = platform::today();
+        let sheet = catalog.sheet(&self.dsa.active_sheet);
+        let sheet_before = sheet.map(|s| self.dsa.sheet_progress(catalog, s).all.done);
+        let section = sheet.and_then(|s| s.sections.iter().find(|sec| sec.problems.iter().any(|p| p == slug)));
+        let section_before = section.map(|sec| self.dsa.section_progress(catalog, sec).all.done);
+        let first_today = self.dsa.solved_on(today) == 0;
+        let was_synced = self.dsa.solved.get(slug).is_some_and(|x| x.source == dsa::Source::Sync);
+
+        let solved = self.dsa.toggle_manual(slug, today);
+        if !solved {
+            if was_synced {
+                self.toast("LeetCode shows this as solved, so a sync ticks it again");
+            }
+        } else if let (Some(sheet), Some(before)) = (sheet, sheet_before) {
+            let after = self.dsa.sheet_progress(catalog, sheet).all;
+            let section_done = section.zip(section_before).filter(|(sec, before)| {
+                let p = self.dsa.section_progress(catalog, sec).all;
+                p.done == p.total && *before < p.total
+            });
+            if after.done == after.total && before < after.total {
+                self.celebrate(&format!("{} complete", sheet.title), &format!("All {} problems solved.", after.total));
+            } else if let Some((sec, _)) = section_done {
+                self.celebrate(&format!("{} done", sec.title), "Every problem in this pattern is solved.");
+            } else if first_today {
+                self.celebrate_first_solve();
+            }
+        }
+        self.commit_dsa();
+    }
+
+    fn celebrate_first_solve(&self) {
+        let streak = self.dsa.daily_streak(platform::today());
+        let text = if streak > 1 { format!("{streak} days in a row.") } else { "The streak starts today.".to_string() };
+        self.celebrate("Solved one today", &text);
+    }
+
+    /// Starts over from today: no solves, and the fresh-start date moves.
+    fn reset_dsa(&mut self) {
+        let mut fresh = DsaState::new(platform::today());
+        fresh.active_sheet = self.dsa.active_sheet.clone();
+        fresh.leetcode = self.dsa.leetcode.clone();
+        fresh.leetcode.last_sync = 0;
+        fresh.leetcode.last_error.clear();
+        self.dsa = fresh;
+        self.toast("DSA log cleared. Counting from today");
+        self.commit_dsa();
+        self.last_lc_attempt = 0;
+        self.auto_sync_leetcode();
+    }
+
+    // ---- LeetCode ----
+
+    fn leetcode_login(&mut self) {
+        // Start from a clean web view, so an expired login is not picked up again.
+        self.platform.clear_leetcode_cookies();
+        if let Some(message) = self.platform.start_leetcode_login() {
+            self.toast(&message);
+        }
+        self.awaiting_login_until = platform::now_secs() + 300;
+        self.check_login();
+        self.update_ticker();
+    }
+
+    /// Picks up the cookies the login screen left behind and keeps them where only this app can read them.
+    fn check_login(&mut self) {
+        if platform::now_secs() > self.awaiting_login_until {
+            self.awaiting_login_until = 0;
+        }
+        let Some(text) = self.storage.take_file(leetcode::PENDING_FILE) else { return };
+        self.awaiting_login_until = 0;
+        match leetcode::Session::parse(&text) {
+            Some(session) => match leetcode::save_session(self.storage.dir(), &session) {
+                Ok(()) => {
+                    self.lc_logged_in = true;
+                    self.dsa.leetcode.last_error.clear();
+                    self.toast("Logged in to LeetCode");
+                    self.last_lc_attempt = 0;
+                    self.sync_leetcode(true);
+                }
+                Err(_) => self.toast("Could not save the LeetCode login"),
+            },
+            None => self.toast("The LeetCode login did not finish"),
+        }
+        self.update_ticker();
+    }
+
+    fn leetcode_logout(&mut self) {
+        leetcode::delete_session(self.storage.dir());
+        self.platform.clear_leetcode_cookies();
+        self.lc_logged_in = false;
+        self.dsa.leetcode = dsa::LeetCode::default();
+        self.toast("Logged out of LeetCode");
+        self.commit_dsa();
+    }
+
+    /// At most one sync every 10 minutes unless the user asks for it.
+    fn auto_sync_leetcode(&mut self) {
+        if platform::now_secs() - self.last_lc_attempt >= 600 {
+            self.sync_leetcode(false);
+        }
+    }
+
+    fn sync_leetcode(&mut self, manual: bool) {
+        if self.lc_syncing {
+            return;
+        }
+        let session = leetcode::load_session(self.storage.dir());
+        self.lc_logged_in = session.is_some();
+        let username = self.dsa.leetcode.username.clone();
+        if session.is_none() && username.is_empty() {
+            if manual {
+                self.toast("Log in to LeetCode first");
+            }
+            return;
+        }
+        self.lc_syncing = true;
+        self.last_lc_attempt = platform::now_secs();
+        self.refresh();
+        let offset = platform::utc_offset_secs();
+        let baseline_ts = leetcode::local_midnight(self.dsa.baseline, offset);
+        std::thread::spawn(move || {
+            let live = leetcode::Live::new(session);
+            let result = leetcode::sync(&live, &username, baseline_ts, offset);
+            let _ = slint::invoke_from_event_loop(move || with_app(|app| app.leetcode_done(result, manual)));
+        });
+    }
+
+    fn leetcode_done(&mut self, result: Result<leetcode::Outcome, String>, manual: bool) {
+        self.lc_syncing = false;
+        let today = platform::today();
+        let first_today = self.dsa.solved_on(today) == 0;
+        match result {
+            Ok(outcome) => {
+                let lc = &mut self.dsa.leetcode;
+                if !outcome.username.is_empty() {
+                    lc.username = outcome.username;
+                }
+                lc.last_sync = platform::now_secs();
+                lc.last_error.clear();
+                lc.partial = outcome.partial;
+                if let Some(totals) = outcome.lifetime {
+                    lc.lifetime = totals;
+                }
+                let added = self.dsa.merge_sync(outcome.found.into_iter().map(|(slug, f)| (slug, f.date, f.title)));
+                if added > 0 && first_today && self.dsa.solved_on(today) > 0 {
+                    self.celebrate_first_solve();
+                } else if added > 0 {
+                    self.toast(&if added == 1 { "1 new problem from LeetCode".to_string() } else { format!("{added} new problems from LeetCode") });
+                } else if manual {
+                    self.toast(if outcome.note.is_empty() { "Already up to date" } else { &outcome.note });
+                }
+            }
+            Err(message) => {
+                if manual {
+                    self.toast(&message);
+                }
+                self.dsa.leetcode.last_error = message;
+            }
+        }
+        self.commit_dsa();
+    }
+
     // ---- backup, import, other roadmaps ----
 
     fn export_backup(&mut self) {
         let name = format!("roadmap-backup-{}.json", platform::today().format("%Y-%m-%d"));
-        match self.storage.write_file(&name, &state::make_backup(&self.rm, &self.st)) {
+        match self.storage.write_file(&name, &state::make_backup(&self.rm, &self.st, &self.dsa)) {
             Ok(path) => {
                 if let Some(message) = self.platform.export_file(&path, &name) {
                     self.toast(&message);
@@ -672,11 +951,12 @@ impl App {
         match state::parse_import(&text) {
             Ok(Imported::Backup(backup)) => {
                 let title = backup.roadmap.title.clone();
+                let with_dsa = if backup.dsa.is_some() { " and the DSA log" } else { "" };
                 self.pending_import = Some(Imported::Backup(backup));
                 nav.invoke_confirm(
                     1,
                     "Restore this backup?".into(),
-                    format!("It replaces the current progress with the backup of \"{title}\".").into(),
+                    format!("It replaces the current progress{with_dsa} with the backup of \"{title}\".").into(),
                     "Restore".into(),
                 );
             }
@@ -686,7 +966,7 @@ impl App {
                 nav.invoke_confirm(
                     2,
                     format!("Load \"{title}\"?").into(),
-                    "Progress on the current roadmap is kept and comes back if you load it again.".into(),
+                    "The current roadmap pauses and carries on where it stopped if you come back to it.".into(),
                     "Load".into(),
                 );
             }
@@ -694,8 +974,14 @@ impl App {
         }
     }
 
+    /// Loads a roadmap definition (and, for a backup, its progress), setting the current one aside.
     fn switch_roadmap(&mut self, json: &str, restored: Option<State>) {
-        match self.storage.switch_roadmap(&self.st, json) {
+        let result = self.storage.switch_roadmap(&self.st, json, platform::today());
+        self.finish_switch(result, restored);
+    }
+
+    fn finish_switch(&mut self, result: Result<(Roadmap, State), String>, restored: Option<State>) {
+        match result {
             Ok((rm, st)) => {
                 self.rm = rm;
                 self.st = restored.unwrap_or(st);
@@ -706,11 +992,42 @@ impl App {
                     nav.set_page(0);
                     nav.set_tab(0);
                 }
-                self.toast(&format!("Loaded \"{}\"", self.rm.title));
+                self.toast(&format!("Switched to \"{}\"", self.rm.title));
                 self.commit();
             }
             Err(message) => self.toast(&message),
         }
+    }
+
+    /// Switches without asking, for the screenshot tour.
+    #[cfg(not(target_os = "android"))]
+    fn shot_switch(&mut self, id: &str) {
+        let result = self.storage.switch_to(&self.st, id, platform::today());
+        self.finish_switch(result, None);
+    }
+
+    /// A roadmap was tapped in the list: ask before setting the current one aside.
+    fn ask_switch(&mut self, id: &str) {
+        if id == self.rm.id {
+            return;
+        }
+        let Some(target) = self.storage.library().into_iter().find(|r| r.id == id) else { return };
+        let Some(ui) = self.ui.upgrade() else { return };
+        let today = platform::today();
+        let mut text = match vm::resume_week(&self.rm, &self.st.paused(today), today).filter(|_| self.st.is_running(today)) {
+            Some(n) => format!("\"{}\" pauses at Week {n} and resumes there when you come back.", self.rm.title),
+            None => format!("Progress on \"{}\" is kept.", self.rm.title),
+        };
+        match self.storage.archived_state(id).filter(|st| st.start.is_some()) {
+            Some(st) => {
+                if let Some(n) = vm::resume_week(&target, &st, today) {
+                    text.push_str(&format!(" \"{}\" carries on at Week {n}.", target.title));
+                }
+            }
+            None => text.push_str(&format!(" \"{}\" starts fresh.", target.title)),
+        }
+        self.pending_switch = Some(id.to_string());
+        ui.global::<Nav>().invoke_confirm(3, format!("Switch to \"{}\"?", target.title).into(), text.into(), "Switch".into());
     }
 
     fn confirm_accepted(&mut self, kind: i32) {
@@ -729,9 +1046,23 @@ impl App {
             }
             (1, Some(Imported::Backup(backup))) => {
                 let json = serde_json::to_string(&backup.roadmap).unwrap_or_default();
+                let backup = *backup;
                 self.switch_roadmap(&json, Some(backup.state));
+                // The DSA log comes back too, but the account on this phone stays as it is.
+                if let Some(mut dsa) = backup.dsa {
+                    dsa.leetcode = self.dsa.leetcode.clone();
+                    self.dsa = dsa;
+                    self.commit_dsa();
+                }
             }
+            (4, _) => self.reset_dsa(),
             (2, Some(Imported::Roadmap(json))) => self.switch_roadmap(&json, None),
+            (3, _) => {
+                if let Some(id) = self.pending_switch.take() {
+                    let result = self.storage.switch_to(&self.st, &id, platform::today());
+                    self.finish_switch(result, None);
+                }
+            }
             _ => {}
         }
     }
@@ -742,7 +1073,9 @@ impl App {
         self.refresh();
         self.write_schedule();
         self.check_import();
+        self.check_login();
         self.auto_check_github();
+        self.auto_sync_leetcode();
     }
 }
 
@@ -758,7 +1091,8 @@ fn wire(ui: &AppWindow) {
     store.on_defer_week(|n| with_app(|a| a.defer_week(n.max(0) as u32)));
     store.on_undefer_week(|n| with_app(|a| a.undefer_week(n.max(0) as u32)));
     store.on_toggle_stage(|id, stage| with_app(|a| a.toggle_stage(&id, stage.max(0) as usize)));
-    store.on_add_outreach(|name, channel, note| with_app(|a| a.add_outreach(&name, &channel, &note)));
+    store.on_add_outreach(|name, channel, note, deadline| with_app(|a| a.add_outreach(&name, &channel, &note, &deadline)));
+    store.on_set_outreach_deadline(|id, text| with_app(|a| a.set_outreach_deadline(id.max(0) as u32, &text)));
     store.on_set_outreach_status(|id, status| with_app(|a| a.set_outreach_status(id.max(0) as u32, status.clamp(0, 4) as u8)));
     store.on_delete_outreach(|id| with_app(|a| a.delete_outreach(id.max(0) as u32)));
     store.on_log_minutes(|m| with_app(|a| a.log_minutes(m.clamp(0, 24 * 60) as u32)));
@@ -779,7 +1113,13 @@ fn wire(ui: &AppWindow) {
     store.on_import_file(|| with_app(|a| a.import_file()));
     store.on_confirm_accepted(|kind| with_app(|a| a.confirm_accepted(kind)));
     store.on_open_url(|url| with_app(|a| a.platform.open_url(&url)));
-    store.on_use_default_roadmap(|| with_app(|a| a.switch_roadmap(DEFAULT_ROADMAP, None)));
+    store.on_switch_roadmap(|id| with_app(|a| a.ask_switch(&id)));
+    store.on_select_sheet(|id| with_app(|a| a.select_sheet(&id)));
+    store.on_toggle_section(|key| with_app(|a| a.toggle_section(&key)));
+    store.on_toggle_solved(|slug| with_app(|a| a.toggle_solved(&slug)));
+    store.on_sync_leetcode(|| with_app(|a| a.sync_leetcode(true)));
+    store.on_leetcode_login(|| with_app(|a| a.leetcode_login()));
+    store.on_leetcode_logout(|| with_app(|a| a.leetcode_logout()));
 }
 
 /// Builds the window and connects it to the stored state.
@@ -794,6 +1134,8 @@ pub fn start(platform: Platform) -> AppWindow {
         app.refresh();
         app.write_schedule();
         app.auto_check_github();
+        app.auto_sync_leetcode();
+        app.clock_timer.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(60), || with_app(|a| a.refresh()));
     }
     ui
 }

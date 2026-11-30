@@ -28,10 +28,10 @@ component Sheet inherits Rectangle {
         width: root.width;
         height: lay.preferred-height + 30px;
         y: root.open ? root.height - self.height + 30px - root.keyboard : root.height + 10px;
-        border-top-left-radius: 32px;
-        border-top-right-radius: 32px;
+        border-top-left-radius: 36px;
+        border-top-right-radius: 36px;
         background: Theme.surface;
-        border-width: 1px;
+        border-width: 2px;
         border-color: Theme.line-strong;
         animate y {
             duration: 440ms;
@@ -61,7 +61,7 @@ component Sheet inherits Rectangle {
                 text: root.title;
                 font-family: Theme.display;
                 font-size: 22px;
-                font-weight: 700;
+                font-weight: 800;
                 color: Theme.text;
                 wrap: word-wrap;
             }
@@ -73,12 +73,13 @@ component Sheet inherits Rectangle {
 component TimeChip inherits Rectangle {
     in property <string> text;
     callback tapped();
-    height: 54px;
-    border-radius: 18px;
-    background: Theme.surface-2;
-    border-width: 1px;
-    border-color: Theme.line;
-    transform-scale: ta.pressed ? 0.93 : 1;
+    height: 58px;
+    border-radius: 20px;
+    background: Theme.surface-3;
+    drop-shadow-color: Theme.surface-3.darker(0.5);
+    drop-shadow-offset-y: ta.pressed ? 0px : 4px;
+    drop-shadow-blur: 0px;
+    transform-scale: ta.pressed ? 0.95 : 1;
     animate transform-scale {
         duration: 180ms;
         easing: cubic-bezier(0.34, 1.56, 0.64, 1);
@@ -93,7 +94,7 @@ component TimeChip inherits Rectangle {
         text: root.text;
         font-family: Theme.display;
         font-size: 17px;
-        font-weight: 700;
+        font-weight: 800;
         color: Theme.text;
     }
 }
@@ -193,27 +194,27 @@ export component Sheets inherits Rectangle {
         open: Nav.sheet == 2;
         bottom-inset: root.bottom-inset;
         keyboard: root.keyboard;
-        title: "Log a message";
+        title: Store.outreach-vm.log-label;
         dismiss => {
             who.release();
             what.release();
+            due.release();
             Nav.sheet = 0;
         }
         who := Field {
-            placeholder: "Who did you message?";
+            placeholder: Store.outreach-vm.who;
             accepted => {
                 self.release();
             }
         }
 
         Flickable {
-            height: 34px;
+            height: 38px;
             content-width: chips.preferred-width;
             chips := HorizontalLayout {
                 spacing: 8px;
                 for c[i] in Store.channels: Chip {
-                    height: 34px;
-                    border-radius: 17px;
+                    height: 38px;
                     text: c;
                     tone: root.channel == i ? Theme.m3 : Theme.text-2;
                     selected: root.channel == i;
@@ -232,17 +233,26 @@ export component Sheets inherits Rectangle {
             }
         }
 
+        due := Field {
+            placeholder: "Deadline (optional): 4 Dec or 2026-12-04";
+            accepted => {
+                self.release();
+            }
+        }
+
         PillButton {
             text: "Add to the count";
             icon: Icons.send;
             tone: Theme.m3;
             enabled: who.text != "";
             tapped => {
-                Store.add-outreach(who.text, Store.channels[root.channel], what.text);
+                Store.add-outreach(who.text, Store.channels[root.channel], what.text, due.text);
                 who.text = "";
                 what.text = "";
+                due.text = "";
                 who.release();
                 what.release();
+                due.release();
                 Nav.sheet = 0;
             }
         }
@@ -257,7 +267,7 @@ export component Sheets inherits Rectangle {
             Nav.sheet = 0;
         }
         Text {
-            text: root.editing.channel + " · " + root.editing.date + (root.editing.note != "" ? "\n" + root.editing.note : "");
+            text: root.editing.channel + " · " + root.editing.date + (root.editing.due != "" ? " · " + root.editing.due : "") + (root.editing.note != "" ? "\n" + root.editing.note : "");
             font-size: 14px;
             color: Theme.text-2;
             wrap: word-wrap;
@@ -270,10 +280,10 @@ export component Sheets inherits Rectangle {
         VerticalLayout {
             spacing: 8px;
             for s[i] in Store.statuses: Rectangle {
-                height: 50px;
-                border-radius: 16px;
+                height: 54px;
+                border-radius: 18px;
                 background: root.editing.status == i ? Theme.status-color(i).with-alpha(0.16) : Theme.surface-2;
-                border-width: 1px;
+                border-width: 2px;
                 border-color: root.editing.status == i ? Theme.status-color(i).with-alpha(0.5) : Theme.line;
                 animate background, border-color { duration: 180ms; }
                 Tap {
@@ -301,10 +311,19 @@ export component Sheets inherits Rectangle {
                         text: s;
                         vertical-alignment: center;
                         font-size: 15px;
-                        font-weight: 600;
+                        font-weight: 700;
                         color: Theme.text;
                     }
                 }
+            }
+        }
+
+        PillButton {
+            primary: false;
+            text: root.editing.due != "" ? "Change deadline" : "Add a deadline";
+            icon: Icons.calendar;
+            tapped => {
+                Nav.ask-text(3, root.editing.id, "Deadline", "4 Dec or 2026-12-04", "");
             }
         }
 
@@ -319,6 +338,7 @@ export component Sheets inherits Rectangle {
                     Nav.sheet = 0;
                 }
             }
+
 
             PillButton {
                 horizontal-stretch: 1;
@@ -352,9 +372,9 @@ export component Sheets inherits Rectangle {
 
         HorizontalLayout {
             spacing: 10px;
-            if Nav.input-kind == 0 && Nav.input-value != "": PillButton {
+            if (Nav.input-kind == 0 && Nav.input-value != "") || Nav.input-kind == 3: PillButton {
                 primary: false;
-                text: "Remove";
+                text: Nav.input-kind == 3 ? "Clear" : "Remove";
                 icon: Icons.trash;
                 tapped => {
                     root.submit("");
@@ -399,8 +419,8 @@ export component Sheets inherits Rectangle {
             PillButton {
                 horizontal-stretch: 1;
                 text: Nav.confirm-action;
-                tone: Nav.confirm-kind == 0 ? Theme.bad : Theme.accent;
-                on-tone: Nav.confirm-kind == 0 ? #ffffff : Theme.on-accent;
+                tone: Nav.confirm-kind == 0 || Nav.confirm-kind == 4 ? Theme.bad : Theme.accent;
+                on-tone: Nav.confirm-kind == 0 || Nav.confirm-kind == 4 ? #ffffff : Theme.on-accent;
                 tapped => {
                     Store.confirm-accepted(Nav.confirm-kind);
                     Nav.sheet = 0;
@@ -414,6 +434,8 @@ export component Sheets inherits Rectangle {
             Store.set-ship(Nav.input-week, text);
         } else if (Nav.input-kind == 1) {
             Store.set-note(Nav.input-week, text);
+        } else if (Nav.input-kind == 3) {
+            Store.set-outreach-deadline(Nav.input-week, text);
         } else {
             Store.set-github-user(text);
         }

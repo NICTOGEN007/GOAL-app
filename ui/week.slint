@@ -7,7 +7,8 @@ component LinkItem {
     in property <string> host;
     in property <color> tone;
     callback tapped();
-    min-height: 56px;
+    min-height: max(60px, lay.min-height);
+    preferred-height: max(60px, lay.preferred-height);
     Tap {
         radius: 14px;
         clicked => {
@@ -15,7 +16,7 @@ component LinkItem {
         }
     }
 
-    HorizontalLayout {
+    lay := HorizontalLayout {
         padding-top: 8px;
         padding-bottom: 8px;
         padding-left: 4px;
@@ -36,7 +37,7 @@ component LinkItem {
             Text {
                 text: root.label;
                 font-size: 15px;
-                font-weight: 500;
+                font-weight: 600;
                 color: Theme.text;
                 wrap: word-wrap;
             }
@@ -79,12 +80,6 @@ export component WeekPage inherits Rectangle {
         background: Theme.bg;
     }
 
-    Rectangle {
-        height: 320px;
-        y: 0;
-        background: @linear-gradient(180deg, root.tone.with-alpha(0.14) 0%, root.tone.with-alpha(0) 100%);
-    }
-
     // swallow touches that miss everything else
     TouchArea { }
 
@@ -115,7 +110,7 @@ export component WeekPage inherits Rectangle {
                         text: d.title;
                         font-family: Theme.display;
                         font-size: 31px;
-                        font-weight: 700;
+                        font-weight: 800;
                         color: Theme.text;
                         wrap: word-wrap;
                     }
@@ -145,7 +140,7 @@ export component WeekPage inherits Rectangle {
                                 text: "\{Math.round(d.progress * 100)}";
                                 font-family: Theme.display;
                                 font-size: 17px;
-                                font-weight: 700;
+                                font-weight: 800;
                                 color: Theme.text;
                             }
                         }
@@ -156,7 +151,7 @@ export component WeekPage inherits Rectangle {
                             Text {
                                 text: d.status == 2 ? "Week complete" : "\{d.done} of \{d.total} done";
                                 font-size: 16px;
-                                font-weight: 700;
+                                font-weight: 800;
                                 color: Theme.text;
                             }
 
@@ -253,6 +248,21 @@ export component WeekPage inherits Rectangle {
                             text: d.build;
                             font-size: 15.5px;
                             color: Theme.text;
+                            wrap: word-wrap;
+                        }
+
+                        if d.dsa-target > 0: Text {
+                            text: "DSA: \{d.dsa-done} of \{d.dsa-target} solved this week (\{d.dsa-patterns})";
+                            font-size: 13.5px;
+                            font-weight: 700;
+                            color: d.dsa-done >= d.dsa-target ? Theme.accent : Theme.text-2;
+                            wrap: word-wrap;
+                        }
+
+                        if d.detail != "": Text {
+                            text: d.detail;
+                            font-size: 13px;
+                            color: Theme.text-3;
                             wrap: word-wrap;
                         }
 
@@ -396,7 +406,7 @@ export component WeekPage inherits Rectangle {
                                     Text {
                                         text: hit.name;
                                         font-size: 14.5px;
-                                        font-weight: 600;
+                                        font-weight: 700;
                                         color: Theme.text;
                                         overflow: elide;
                                     }
@@ -413,7 +423,7 @@ export component WeekPage inherits Rectangle {
                                     text: "Use";
                                     vertical-alignment: center;
                                     font-size: 13.5px;
-                                    font-weight: 700;
+                                    font-weight: 800;
                                     color: root.tone;
                                 }
                             }
@@ -458,7 +468,7 @@ export component WeekPage inherits Rectangle {
                 index: 6;
                 Card {
                     Tap {
-                        radius: 26px;
+                        radius: 28px;
                         clicked => {
                             Nav.ask-text(1, d.n, "Notes for week \{d.n}", "What clicked? What was hard?", d.note);
                         }
@@ -532,10 +542,22 @@ export component WeekPage inherits Rectangle {
     }
 
     // top bar
+    // solid band behind the status bar, with a fade under the back button
     Rectangle {
         y: 0;
-        height: root.top-inset + 60px;
-        background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.92) 70%, Theme.bg.with-alpha(0) 100%);
+        height: root.top-inset + 70px;
+        Rectangle {
+            y: root.top-inset;
+            height: 70px;
+            background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.92) 70%, Theme.bg.with-alpha(0) 100%);
+        }
+
+        Rectangle {
+            y: 0;
+            height: root.top-inset;
+            background: Theme.bg;
+        }
+
         IconButton {
             x: Theme.pad - 4px;
             y: root.top-inset + 8px;
