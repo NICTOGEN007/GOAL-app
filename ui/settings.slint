@@ -38,7 +38,7 @@ component Row {
             Text {
                 text: root.title;
                 font-size: 15.5px;
-                font-weight: 600;
+                font-weight: 700;
                 color: Theme.text;
                 wrap: word-wrap;
             }
@@ -81,7 +81,7 @@ component RoadmapItem {
                 Text {
                     text: r.title;
                     font-size: 15.5px;
-                    font-weight: 600;
+                    font-weight: 700;
                     color: Theme.text;
                     wrap: word-wrap;
                 }
@@ -181,7 +181,7 @@ export component SettingsPage inherits Rectangle {
                     text: "Settings";
                     font-family: Theme.display;
                     font-size: 32px;
-                    font-weight: 700;
+                    font-weight: 800;
                     color: Theme.text;
                 }
             }
@@ -400,13 +400,72 @@ export component SettingsPage inherits Rectangle {
                         padding-top: 16px;
                         padding-bottom: 8px;
                         Label {
+                            text: "LEETCODE";
+                        }
+
+                        Row {
+                            icon: Icons.link;
+                            tone: Theme.m3;
+                            title: Store.dsa.lc-user != "" ? "@" + Store.dsa.lc-user : Store.dsa.lc-connected ? "Logged in" : "Not logged in";
+                            sub: Store.dsa.lc-status != "" ? Store.dsa.lc-status : "Log in so solved problems tick themselves. The login stays on this phone and goes only to leetcode.com. It is left out of backups.";
+                            Mid {
+                                PillButton {
+                                    compact: true;
+                                    primary: !Store.dsa.lc-connected;
+                                    text: Store.dsa.lc-connected ? "Log out" : "Log in";
+                                    tapped => {
+                                        if (Store.dsa.lc-connected) {
+                                            Store.leetcode-logout();
+                                        } else {
+                                            Store.leetcode-login();
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
+                        if Store.dsa.lc-connected: Row {
+                            icon: Icons.refresh;
+                            tone: Theme.m1;
+                            tappable: true;
+                            title: Store.dsa.lc-syncing ? "Syncing..." : "Sync now";
+                            sub: "Runs on its own when the app starts and when you come back to it.";
+                            tapped => {
+                                Store.sync-leetcode();
+                            }
+                        }
+
+                        Row {
+                            icon: Icons.trash;
+                            tone: Theme.bad;
+                            tappable: true;
+                            title: "Reset DSA log";
+                            sub: "Clears every ticked problem. Counting starts again from today.";
+                            tapped => {
+                                Nav.confirm(4, "Reset the DSA log?", "Every ticked problem is cleared and the fresh start moves to today. LeetCode stays connected. Export a backup first if you might want the log back.", "Reset");
+                            }
+                        }
+                    }
+                }
+            }
+
+            Reveal {
+                t: root.t;
+                index: 5;
+                Card {
+                    VerticalLayout {
+                        padding-left: 18px;
+                        padding-right: 18px;
+                        padding-top: 16px;
+                        padding-bottom: 8px;
+                        Label {
                             text: "DATA";
                         }
 
                         Row {
                             icon: Icons.upload;
                             title: "Export a backup";
-                            sub: "Saves the roadmap and all progress as one JSON file.";
+                            sub: "Saves the roadmap, its progress and the DSA log as one JSON file. The LeetCode login is never included.";
                             tappable: true;
                             tapped => {
                                 Store.export-backup();
@@ -461,7 +520,7 @@ export component SettingsPage inherits Rectangle {
                     }
 
                     Text {
-                        text: "Fonts: Inter, Space Grotesk. Icons: Lucide.";
+                        text: "Fonts: Nunito. Icons: Lucide.";
                         horizontal-alignment: center;
                         font-size: 12.5px;
                         color: Theme.text-3;
@@ -472,10 +531,22 @@ export component SettingsPage inherits Rectangle {
         }
     }
 
+    // solid band behind the status bar, with a fade under the back button
     Rectangle {
         y: 0;
-        height: root.top-inset + 60px;
-        background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.92) 70%, Theme.bg.with-alpha(0) 100%);
+        height: root.top-inset + 70px;
+        Rectangle {
+            y: root.top-inset;
+            height: 70px;
+            background: @linear-gradient(180deg, Theme.bg 0%, Theme.bg.with-alpha(0.92) 70%, Theme.bg.with-alpha(0) 100%);
+        }
+
+        Rectangle {
+            y: 0;
+            height: root.top-inset;
+            background: Theme.bg;
+        }
+
         IconButton {
             x: Theme.pad - 4px;
             y: root.top-inset + 8px;

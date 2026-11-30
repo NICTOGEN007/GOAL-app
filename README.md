@@ -14,18 +14,24 @@ offers to Java: notifications, the home-screen widget and the file picker.
 
 ## What it does
 
-- **Today**: the current week, what today's block is (learn / rest / build /
-  polish), a focus timer, quick time logging and hours against the weekly budget.
-- **Roadmap**: every week with its topics as a checklist, the build for the
-  week, the GitHub push, the "learn from" links and your notes.
-- **Projects**: the portfolio projects, each with its stages, plus a
-  strip showing which weeks ended with a push.
+The tabs are **Today, Roadmap, DSA, Applications (Outreach in the freelancing
+roadmap) and Progress**.
+
+- **Today**: a short page. A greeting, your DSA streak and today's solves as two
+  big tiles, the next problem with **Solve** (opens LeetCode) and **Done**, a
+  compact card for the current week (progress ring, Build, Push and DSA chips),
+  today's block with a focus timer, and a card only when something is due or you
+  are behind. Topics are on the week page and the hours chart is under Progress.
+- **Roadmap**: the portfolio projects as a row of cards you swipe through (tap a
+  step to tick it), then every week as a compact card. Open a week for its topics
+  as a checklist, the build, the GitHub push, the "learn from" links and your notes.
 - **Outreach** (called **Applications** in the internship roadmap): a counter
   toward the target and a log of who you contacted and where each one stands.
   An entry can have a deadline; Today shows a line for open entries due within
   a week.
-- **Progress**: overall and per-month progress, the month-end checkpoints,
-  "can you explain it" self-ratings and the end goals.
+- **Progress**: overall and per-month progress, hours against the weekly budget,
+  which weeks ended with a push, the month-end checkpoints, "can you explain it"
+  self-ratings and the end goals.
 - **Exam mode** pauses the plan and moves every later week back.
 - **Roadmaps**: Settings lists every roadmap with its progress. Tap one to
   switch to it.
@@ -38,10 +44,15 @@ offers to Java: notifications, the home-screen widget and the file picker.
 - **Home-screen widget**: week, today's block and progress.
 - **GitHub check**: with your username set, it looks at your public repos and
   offers this week's push so you only have to tap it.
-- **Backup**: export everything to one JSON file and import it again.
+- **DSA**: a log of the problems you solve, kept apart from the roadmaps. It
+  has seven problem sheets, ticks problems for you from your LeetCode account
+  and counts a daily streak. See [DSA log](#dsa-log).
+- **Backup**: export everything to one JSON file and import it again. The file
+  holds the roadmap, its progress and the DSA log, never the LeetCode login.
 
-Everything is stored on the phone. The only network request is the optional
-GitHub check, which sends nothing but your username to `api.github.com`.
+Everything is stored on the phone. The network requests are the optional
+GitHub check, which sends nothing but your username to `api.github.com`, and
+the optional LeetCode sync, which talks only to `leetcode.com`.
 
 ## Install
 
@@ -106,6 +117,22 @@ Useful environment variables:
 | `ROADMAP_DATA_DIR` | Where state is kept (default `~/.local/share/roadmap-tracker`) |
 | `ROADMAP_TODAY=2026-11-12` | Pretend it is this date |
 | `ROADMAP_SHOTS=<dir>` | Play a scripted tour and save a PNG of each screen |
+| `ROADMAP_SHOTS_SCRIPT` | A custom tour, e.g. `wait:800;tab:2;wait:1500;shot:dsa;scroll:-600;quit` (steps: `wait`, `shot`, `tab`, `page`, `week`, `sheet`, `scroll`, `tap`, `size`) |
+
+For design work without a window, a headless renderer draws the app with
+Slint's software renderer at the phone's size (412 x 915 dp, scale 2) and plays
+the same tour:
+
+```bash
+cargo build --features preview --bin roadmap-preview
+```
+
+```bash
+ROADMAP_SHOTS=out ROADMAP_SHOTS_SCRIPT='wait:1500;shot:today;tab:2;wait:1500;shot:dsa;quit' target/debug/roadmap-preview
+```
+
+It does not draw the hard edges under buttons and tiles (the software renderer
+skips shadows), so check those on a phone.
 
 `tools/seed_demo.py <dir>` writes sample progress and `tools/shots.sh <data dir>
 <out dir>` renders the tour without a display (needs `xvfb`).
@@ -118,14 +145,92 @@ cargo test
 
 The tests cover the schedule logic (exam pauses, catch-up weeks, deferrals,
 streaks, falling behind), switching and pausing roadmaps, the bundled roadmaps,
-deadlines, saving and loading, backups, and the GitHub reply parser.
+deadlines, saving and loading, backups (and that the LeetCode login is never in
+one), the GitHub reply parser, the problem sheets (sizes, no unknown or
+repeated problems), the DSA log (fresh start, streak, merging manual and synced
+solves, week goals) and the LeetCode sync against recorded replies.
 
 ## Bundled roadmaps
 
 | File | Roadmap |
 | --- | --- |
 | `assets/roadmap.json` | AI Freelancing Roadmap, Months 1–3: 12 weeks to a first paid AI-integration client. The default. |
-| `assets/internship-2027.json` | Summer Internship 2027, Dec 2026 – May 2027: 20 weeks of DSA in Python, two deployed projects and 100 applications. Its tracker tab is **Applications**. |
+| `assets/internship-2027.json` | Summer Internship 2027, Dec 2026 – May 2027: 20 weeks of DSA in Python, two deployed projects and 100 applications. Its tracker tab is **Applications**. Weeks carry a DSA goal. |
+
+## The look
+
+One theme, playful and colourful: a dark indigo base with candy colours (pink,
+yellow, sky, mint, grape, orange), big rounded cards, chunky buttons with a
+darker edge that sink when pressed, and the Nunito font. Things move: cards
+spring in when a page opens, rings fill with a little overshoot, counters roll
+up, the streak flame flickers, ticks pop, the active tab bounces and a
+celebration throws confetti. Animations only run while they are on screen, so an
+idle app does not redraw.
+
+Every page has a solid band behind the status bar and under the floating tab
+bar, so nothing shows through at the edges.
+
+## DSA log
+
+The DSA tab is one log shared by every roadmap, so switching roadmaps does not
+touch it. It **starts from zero**: the day it is first created is the fresh
+start, and only problems solved from that day on count. Resetting it in
+Settings moves the fresh start to today.
+
+- **The tab**: a LeetCode card (your name, when it last synced, a Sync button,
+  and how many Easy, Medium and Hard problems you have solved since the fresh
+  start, or a Log in button), a row of sheet chips with solved counts, a ring and
+  difficulty bars for the sheet you picked, one coloured tile per pattern that
+  opens into its problems, and a 16-week heatmap. Each problem row has a tick,
+  its difficulty, a **NeetCode video** button where one exists and a LeetCode
+  button (rows for problems that are not on LeetCode open their own link).
+- **Streak**: days in a row with at least one solved problem. There is no upper
+  daily goal. A day without a solve yet does not break the streak until the day
+  is over.
+- **Sheets**: tap a sheet, then a pattern to open its problems. Tick a problem
+  by hand, or let the sync do it. Each problem has a LeetCode link and, where
+  one exists, a video.
+- **Week goals**: the internship roadmap's weeks name DSA patterns and a target
+  (`dsa` and `dsaTarget` on a week; no `dsa` means any problem). Today and the
+  week page show the solves dated inside that plan week. This count is shown on
+  its own and is not part of the week's checklist progress.
+
+| Sheet | Problems | Source |
+| --- | --- | --- |
+| NeetCode 150 | 150 | NeetCode's list, in NeetCode's order, by pattern |
+| Blind 75 | 75 | NeetCode's Blind 75 filter, by pattern |
+| NeetCode All | 450 | The whole NeetCode list (includes 30 JavaScript problems) |
+| Grind 75 | 75 | The Tech Interview Handbook's default plan (8 weeks, 8 hours a week), in 8 weeks |
+| LeetCode 75 | 75 | LeetCode's study plan of that name |
+| Top Interview 150 | 150 | LeetCode's study plan of that name |
+| Striver SDE Sheet | 179 | takeUforward's current Striver sheet (its page now says "Striver's 180"; the older list had 191) |
+
+Nothing is hand-compiled except the difficulty of the 35 Striver problems that
+are not on LeetCode (marked "tick by hand" in the app); those 35 are my rough
+judgement, **verify** them if it matters. The 2 Striver entries that repeat a
+LeetCode problem (Power Set, and cycle detection in a directed graph) are
+also by-hand entries, so the sheet keeps its 179 rows. `tools/build_sheets.py`
+builds `assets/dsa/sheets.json` from the files in `tools/sheet_sources/`; each
+file's origin is in the script's header.
+
+### LeetCode sync
+
+LeetCode has no official API for this. The sync uses the requests LeetCode's
+own website makes, so it can break when LeetCode changes them. Log in under
+**DSA** or Settings: LeetCode's own sign-in page opens inside the app (email
+and GitHub sign-in work; Google blocks sign-in inside apps). The app then reads
+your accepted submissions since the fresh start and ticks those problems.
+
+- It runs when the app starts, when you come back to it (at most once every 10
+  minutes by itself) and when you tap **Sync now**.
+- If the login has expired it falls back to the public list of your last 20
+  accepted submissions and says "Log in again for a full sync".
+- **Privacy**: the login cookie is kept in one private file on the phone,
+  `leetcode_session`, and sent only to `leetcode.com` (redirects are not
+  followed). It is kept out of Android's backups (`backup_rules.xml`,
+  `data_extraction_rules.xml`) and out of the exported backup file, and it is
+  never shown or logged. Log out deletes it and clears the sign-in page's
+  cookies.
 
 ## Switching and pausing roadmaps
 
@@ -180,7 +285,10 @@ at least one week required:
           "n": 1,
           "title": "Week title",
           "groups": [{ "title": "Group", "items": ["Topic one", "Topic two"] }],
-          "build": "What to build",
+          "build": "What to build, in one sentence",
+          "detail": "Optional longer text, shown only on the week page.",
+          "dsa": ["Arrays & Hashing", "Two Pointers"],
+          "dsaTarget": 20,
           "project": "p1",
           "ship": true,
           "links": [{ "label": "Docs", "url": "https://example.com" }]
@@ -194,7 +302,11 @@ at least one week required:
 
 `days` uses 1 for Monday through 7 for Sunday. `kind` is one of `learn`,
 `rest`, `build`, `polish`. Set `"ship": false` on a week that does not end
-with a GitHub push. Week numbers must be unique.
+with a GitHub push. Week numbers must be unique. `dsa` lists DSA patterns
+(names as in the NeetCode sheets) and `dsaTarget` how many problems to solve
+in them during the week; an empty `dsa` counts any problem, and no `dsaTarget`
+means no DSA goal. Keep checklist items short (about 60 characters) and put
+the longer text in `detail`.
 
 ### The tracker tab
 
@@ -235,6 +347,10 @@ chip, and Today mentions the ones due within a week.
 | `src/lib.rs` | Action handlers connecting UI and data |
 | `src/platform.rs` | Android (JNI) and desktop differences |
 | `src/github.rs` | GitHub push check |
+| `src/dsa.rs` | DSA log, problem sheets, streak and week goals |
+| `src/leetcode.rs` | LeetCode login file and sync |
+| `src/vm_dsa.rs` | What the DSA screens show |
+| `assets/dsa/sheets.json`, `tools/build_sheets.py` | The problem sheets and what builds them |
 | `ui/*.slint` | Screens and widgets |
 | `android/` | Gradle project: activity, reminder, widget, resources |
 
@@ -243,5 +359,8 @@ chip, and Today mentions the ones due within a week.
 - Slint is available under GPLv3, or under its Royalty-free Desktop, Mobile,
   and Web Applications licence, which asks for attribution. The Settings
   screen shows the "Made with Slint" widget for that reason.
-- Fonts: Inter and Space Grotesk (SIL Open Font License).
+- Font: Nunito (SIL Open Font License; the four static weights in `assets/fonts` were cut from the variable font in google/fonts).
+- Problem lists: NeetCode (MIT), LeetCode's public study plans, the Tech
+  Interview Handbook's Grind 75 and takeUforward's Striver sheet. Titles and
+  links only.
 - Icons: Lucide (ISC).

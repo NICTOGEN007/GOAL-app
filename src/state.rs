@@ -5,6 +5,7 @@ use serde::{Deserialize, Serialize};
 use std::collections::{BTreeMap, BTreeSet};
 use std::path::{Path, PathBuf};
 
+use crate::dsa::DsaState;
 use crate::roadmap::{builtins, Roadmap};
 
 #[derive(Serialize, Deserialize, Clone, Copy, Debug, PartialEq, Eq)]
@@ -353,6 +354,30 @@ impl Storage {
         Ok((rm, state))
     }
 
+    fn dsa_path(&self) -> PathBuf {
+        self.dir.join("dsa.json")
+    }
+
+    pub fn has_dsa(&self) -> bool {
+        self.dsa_path().exists()
+    }
+
+    /// The DSA log, shared by every roadmap. A missing file starts a fresh
+    /// log from `today`. An unreadable one is set aside as `dsa.corrupt.json`.
+    pub fn load_dsa(&self, today: NaiveDate) -> DsaState {
+        match std::fs::read_to_string(self.dsa_path()) {
+            Ok(text) => serde_json::from_str::<DsaState>(&text).unwrap_or_else(|_| {
+                let _ = std::fs::rename(self.dsa_path(), self.dir.join("dsa.corrupt.json"));
+                DsaState::new(today)
+            }),
+            Err(_) => DsaState::new(today),
+        }
+    }
+
+    pub fn save_dsa(&self, dsa: &DsaState) -> std::io::Result<()> {
+        write_atomic(&self.dsa_path(), &serde_json::to_string(dsa).unwrap_or_default())
+    }
+
     pub fn write_file(&self, name: &str, contents: &str) -> std::io::Result<PathBuf> {
         let path = self.dir.join(name);
         write_atomic(&path, contents)?;
@@ -374,18 +399,22 @@ fn write_atomic(path: &Path, contents: &str) -> std::io::Result<()> {
     std::fs::rename(&tmp, path)
 }
 
-/// A full backup: the roadmap and the progress made on it.
+/// A full backup: the roadmap, the progress made on it and the DSA log.
+/// The LeetCode login is never part of it.
 #[derive(Serialize, Deserialize)]
 pub struct Backup {
     pub app: String,
     pub roadmap: Roadmap,
     pub state: State,
+    /// Missing in backups made before the DSA log existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub dsa: Option<DsaState>,
 }
 
 pub const BACKUP_TAG: &str = "roadmap-tracker-backup-v1";
 
-pub fn make_backup(roadmap: &Roadmap, state: &State) -> String {
-    serde_json::to_string_pretty(&Backup { app: BACKUP_TAG.into(), roadmap: roadmap.clone(), state: state.clone() })
+pub fn make_backup(roadmap: &Roadmap, state: &State, dsa: &DsaState) -> String {
+    serde_json::to_string_pretty(&Backup { app: BACKUP_TAG.into(), roadmap: roadmap.clone(), state: state.clone(), dsa: Some(dsa.clone()) })
         .unwrap_or_default()
 }
 
@@ -462,7 +491,7 @@ mod tests {
         let rm = Roadmap::default_roadmap();
         let mut st = State::fresh(&rm);
         st.client_won = true;
-        let backup = make_backup(&rm, &st);
+        let backup = make_backup(&rm, &st, &DsaState::new(d(2026, 11, 28)));
         match parse_import(&backup).unwrap() {
             Imported::Backup(b) => assert!(b.state.client_won),
             _ => panic!("expected backup"),
@@ -644,6 +673,83 @@ mod tests {
         // A saved copy of a built-in (say from an older app version) is ignored.
         std::fs::write(store.dir().join("roadmap.json"), r#"{"id":"summer-internship-2027","title":"Old copy","months":[{"weeks":[{"n":1}]}]}"#).unwrap();
         assert_eq!(store.load_roadmap().weeks().len(), 20);
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn backups_carry_the_dsa_log_and_old_ones_still_import() {
+        let rm = Roadmap::default_roadmap();
+        let st = State::fresh(&rm);
+        let mut dsa = DsaState::new(d(2026, 11, 28));
+        dsa.toggle_manual("two-sum", d(2026, 11, 29));
+        let backup = make_backup(&rm, &st, &dsa);
+        match parse_import(&backup).unwrap() {
+            Imported::Backup(b) => assert_eq!(b.dsa, Some(dsa.clone())),
+            _ => panic!("expected backup"),
+        }
+        // A backup from 0.2.0 has no "dsa" key.
+        let mut value: serde_json::Value = serde_json::from_str(&backup).unwrap();
+        value.as_object_mut().unwrap().remove("dsa");
+        match parse_import(&value.to_string()).unwrap() {
+            Imported::Backup(b) => assert!(b.dsa.is_none()),
+            _ => panic!("expected backup"),
+        }
+    }
+
+    #[test]
+    fn the_leetcode_login_is_never_in_a_backup() {
+        let rm = Roadmap::default_roadmap();
+        let store = Storage::new(temp_dir("secret"));
+        let secret = "SECRET-SESSION-VALUE.abc123";
+        let csrf = "SECRET-CSRF-VALUE";
+        crate::leetcode::save_session(store.dir(), &crate::leetcode::Session::new(secret, csrf).unwrap()).unwrap();
+        let mut dsa = store.load_dsa(d(2026, 11, 28));
+        dsa.leetcode.username = "sample-user".into();
+        dsa.leetcode.last_error = "Log in again for a full sync".into();
+        dsa.toggle_manual("two-sum", d(2026, 11, 29));
+        store.save_dsa(&dsa).unwrap();
+        let mut st = store.load_state(&rm);
+        st.settings.github_user = "octocat".into();
+
+        let backup = make_backup(&rm, &st, &dsa);
+        assert!(backup.contains("sample-user"), "the account name is fine, it is public");
+        for needle in [secret, csrf, "LEETCODE_SESSION", "csrftoken", "leetcode_session"] {
+            assert!(!backup.contains(needle), "backup must not contain {needle}");
+        }
+        // Nor does the DSA log or the state file on disk.
+        for file in ["dsa.json", "state.json"] {
+            let text = std::fs::read_to_string(store.dir().join(file)).unwrap_or_default();
+            assert!(!text.contains(secret) && !text.contains(csrf), "{file} must not hold the login");
+        }
+        // And what is read back from a backup carries no login either.
+        let Imported::Backup(b) = parse_import(&backup).unwrap() else { panic!("expected backup") };
+        assert!(!serde_json::to_string(&b.dsa).unwrap().contains(secret));
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn the_dsa_log_starts_fresh_once_and_survives_roadmap_switches() {
+        let free = Roadmap::default_roadmap();
+        let store = Storage::new(temp_dir("dsa-log"));
+        let first = store.load_dsa(d(2026, 11, 28));
+        assert_eq!(first.baseline, d(2026, 11, 28));
+        // Nothing is saved until the first change, so a different day gives a different start.
+        assert_eq!(store.load_dsa(d(2026, 11, 29)).baseline, d(2026, 11, 29));
+        let mut dsa = first;
+        dsa.toggle_manual("two-sum", d(2026, 11, 29));
+        store.save_dsa(&dsa).unwrap();
+        // Once saved, the baseline stays.
+        let back = store.load_dsa(d(2026, 12, 20));
+        assert_eq!(back, dsa);
+        assert_eq!(back.baseline, d(2026, 11, 28));
+        // Switching roadmaps leaves it alone.
+        let st = store.load_state(&free);
+        store.switch_to(&st, "summer-internship-2027", d(2026, 12, 1)).unwrap();
+        assert_eq!(store.load_dsa(d(2026, 12, 20)), dsa);
+        // An unreadable file is set aside, not silently kept.
+        std::fs::write(store.dir().join("dsa.json"), "{broken").unwrap();
+        assert!(store.load_dsa(d(2026, 12, 21)).solved.is_empty());
+        assert!(store.dir().join("dsa.corrupt.json").exists());
         let _ = std::fs::remove_dir_all(store.dir());
     }
 }

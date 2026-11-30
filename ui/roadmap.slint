@@ -1,51 +1,211 @@
 import { Theme, Icons } from "theme.slint";
-import { Store, Nav, WeekCard } from "store.slint";
+import { Store, Nav, WeekCard, ProjectCard } from "store.slint";
 import { Icon, Ring, Reveal, Card, Tap, Chip, Bar, Label, PageTitle } from "widgets.slint";
+
+// One step of a project, drawn as a dot joined to the one before it.
+component StageDot {
+    in property <bool> done;
+    in property <bool> prev-done;
+    in property <bool> first;
+    in property <color> tone;
+    callback tapped();
+    min-height: 40px;
+    if !first: Rectangle {
+        x: -(root.width / 2) + 17px;
+        y: 16px;
+        width: root.width - 34px;
+        height: 4px;
+        border-radius: 2px;
+        background: root.done && root.prev-done ? root.tone : Theme.surface-3;
+        animate background { duration: 300ms; }
+    }
+    Rectangle {
+        y: 2px;
+        width: 34px;
+        height: 34px;
+        border-radius: 17px;
+        background: root.done ? root.tone : Theme.surface-3;
+        drop-shadow-color: root.done ? root.tone.darker(0.45) : Theme.surface-3.darker(0.5);
+        drop-shadow-offset-y: ta.pressed ? 0px : 3px;
+        drop-shadow-blur: 0px;
+        transform-scale: ta.pressed ? 0.88 : 1;
+        animate background { duration: 220ms; }
+        animate transform-scale {
+            duration: 220ms;
+            easing: cubic-bezier(0.34, 1.7, 0.64, 1);
+        }
+        Icon {
+            source: Icons.check;
+            size: 18px;
+            tint: Theme.on-candy;
+            opacity: root.done ? 1 : 0;
+            transform-scale: root.done ? 1 : 0.2;
+            animate transform-scale {
+                duration: 380ms;
+                easing: cubic-bezier(0.34, 1.8, 0.64, 1);
+            }
+            animate opacity { duration: 120ms; }
+        }
+    }
+
+    ta := TouchArea {
+        clicked => {
+            root.tapped();
+        }
+    }
+}
+
+component ProjectItem {
+    in property <ProjectCard> p;
+    in property <float> t: 1;
+    property <color> tone: Theme.month-color(p.month);
+    width: 300px;
+    height: 206px;
+    Rectangle {
+        border-radius: 28px;
+        background: root.tone.with-alpha(0.15);
+        border-width: 2px;
+        border-color: root.tone.with-alpha(0.5);
+    }
+
+    VerticalLayout {
+        padding: 16px;
+        padding-bottom: 12px;
+        spacing: 10px;
+        HorizontalLayout {
+            spacing: 10px;
+            VerticalLayout {
+                spacing: 3px;
+                Label {
+                    text: "PROJECT \{p.n} · WEEK \{p.week}";
+                    color: root.tone;
+                    overflow: elide;
+                }
+
+                Text {
+                    height: 46px;
+                    text: p.title;
+                    font-family: Theme.display;
+                    font-size: 18px;
+                    font-weight: 800;
+                    color: Theme.text;
+                    wrap: word-wrap;
+                }
+            }
+
+            VerticalLayout {
+                alignment: start;
+                horizontal-stretch: 0;
+                Ring {
+                    size: 50px;
+                    thickness: 6px;
+                    progress: (p.total == 0 ? 0 : p.done / p.total) * root.t;
+                    color: root.tone;
+                    track: root.tone.with-alpha(0.22);
+                    Text {
+                        text: "\{p.done}/\{p.total}";
+                        font-size: 12px;
+                        font-weight: 800;
+                        color: Theme.text;
+                    }
+                }
+            }
+        }
+
+        Text {
+            text: p.desc;
+            font-size: 13px;
+            font-weight: 600;
+            color: Theme.text-2;
+            overflow: elide;
+        }
+
+        HorizontalLayout {
+            for label[i] in Store.stage-labels: StageDot {
+                first: i == 0;
+                tone: root.tone;
+                done: Math.mod(Math.floor(p.bits / Math.pow(2, i)), 2) >= 1;
+                prev-done: i > 0 && Math.mod(Math.floor(p.bits / Math.pow(2, i - 1)), 2) >= 1;
+                tapped => {
+                    Store.toggle-stage(p.id, i);
+                }
+            }
+        }
+
+        Text {
+            text: p.next;
+            horizontal-alignment: center;
+            font-size: 13.5px;
+            font-weight: 800;
+            color: p.done == p.total ? root.tone : Theme.text-2;
+            overflow: elide;
+        }
+    }
+}
 
 component MonthHeader {
     in property <WeekCard> w;
     property <color> tone: Theme.month-color(w.month);
     VerticalLayout {
-        padding-top: 30px;
-        padding-bottom: 16px;
-        spacing: 6px;
+        padding-top: 22px;
+        padding-bottom: 6px;
+        spacing: 10px;
         HorizontalLayout {
-            Label {
-                text: "MONTH \{w.month}";
-                color: root.tone;
+            spacing: 12px;
+            VerticalLayout {
+                alignment: center;
+                horizontal-stretch: 0;
+                Rectangle {
+                    width: 40px;
+                    height: 40px;
+                    border-radius: 14px;
+                    background: root.tone;
+                    drop-shadow-color: root.tone.darker(0.45);
+                    drop-shadow-offset-y: 3px;
+                    drop-shadow-blur: 0px;
+                    Text {
+                        text: w.month;
+                        font-family: Theme.display;
+                        font-size: 20px;
+                        font-weight: 800;
+                        color: Theme.on-candy;
+                    }
+                }
+            }
+
+            VerticalLayout {
+                alignment: center;
+                spacing: 1px;
+                Text {
+                    text: w.month-title;
+                    font-family: Theme.display;
+                    font-size: 19px;
+                    font-weight: 800;
+                    color: Theme.text;
+                    overflow: elide;
+                }
+
+                Text {
+                    text: w.month-goal;
+                    font-size: 12.5px;
+                    font-weight: 600;
+                    color: Theme.text-3;
+                    overflow: elide;
+                }
             }
 
             Text {
+                horizontal-stretch: 0;
                 text: "\{Math.round(w.month-progress * 100)}%";
-                horizontal-alignment: right;
-                font-size: 12.5px;
-                font-weight: 700;
+                vertical-alignment: center;
+                font-size: 14px;
+                font-weight: 800;
                 color: root.tone;
             }
         }
 
-        Text {
-            text: w.month-title;
-            font-family: Theme.display;
-            font-size: 21px;
-            font-weight: 700;
-            color: Theme.text;
-            wrap: word-wrap;
-        }
-
-        Text {
-            text: w.month-goal;
-            font-size: 13.5px;
-            color: Theme.text-2;
-            wrap: word-wrap;
-        }
-
-        Rectangle {
-            height: 4px;
-        }
-
         Bar {
-            height: 4px;
+            height: 8px;
             value: w.month-progress;
             fill: root.tone;
         }
@@ -61,71 +221,67 @@ component WeekRow {
     min-height: lay.min-height;
     preferred-height: lay.preferred-height;
 
-    // rail
-    Rectangle {
-        x: 21px;
-        width: 2px;
-        y: w.month-first ? 36px : 0px;
-        height: (w.month-last ? 36px : root.height) - self.y;
-        background: Theme.surface-3;
-        border-radius: 1px;
-    }
-
-    Rectangle {
-        x: 0;
-        y: 14px;
-        width: 44px;
-        height: 44px;
-        border-radius: 22px;
-        background: Theme.bg;
-        Ring {
-            size: 44px;
-            thickness: 4px;
-            progress: w.progress * root.t;
-            color: root.tone;
-            track: root.current ? root.tone.with-alpha(0.25) : Theme.surface-3;
-            if !root.done: Text {
-                text: w.n;
-                font-family: Theme.display;
-                font-size: 15px;
-                font-weight: 700;
-                color: root.current ? Theme.text : Theme.text-2;
-            }
-            if root.done: Icon {
-                source: Icons.check;
-                size: 18px;
-                tint: root.tone;
-            }
-        }
-    }
-
-    lay := HorizontalLayout {
-        padding-left: 56px;
+    lay := VerticalLayout {
         padding-bottom: 10px;
         Card {
-            border-radius: 22px;
-            background: root.current ? root.tone.with-alpha(0.08) : Theme.surface;
-            border-color: root.current ? root.tone.with-alpha(0.45) : Theme.line;
+            border-radius: 24px;
+            background: root.current ? root.tone.with-alpha(0.14) : Theme.surface;
+            border-color: root.current ? root.tone.with-alpha(0.6) : Theme.line;
             opacity: w.deferred && !root.done ? 0.62 : 1;
+            min-height: row.min-height;
+            preferred-height: row.preferred-height;
             Tap {
-                radius: 22px;
+                radius: 24px;
                 clicked => {
                     Store.open-week(w.n);
                 }
             }
 
-            HorizontalLayout {
-                padding: 16px;
-                padding-right: 10px;
-                spacing: 6px;
+            row := HorizontalLayout {
+                padding: 14px;
+                padding-right: 12px;
+                spacing: 14px;
                 VerticalLayout {
-                    spacing: 7px;
+                    alignment: center;
+                    horizontal-stretch: 0;
+                    Ring {
+                        size: 52px;
+                        thickness: 6px;
+                        progress: w.progress * root.t;
+                        color: root.tone;
+                        track: root.current ? root.tone.with-alpha(0.25) : Theme.surface-3;
+                        if !root.done: Text {
+                            text: w.n;
+                            font-family: Theme.display;
+                            font-size: 17px;
+                            font-weight: 800;
+                            color: root.current ? Theme.text : Theme.text-2;
+                        }
+                        if root.done: Icon {
+                            source: Icons.check;
+                            size: 22px;
+                            tint: root.tone;
+                        }
+                    }
+                }
+
+                VerticalLayout {
+                    alignment: center;
+                    spacing: 4px;
                     Text {
                         text: w.title;
                         font-size: 16px;
-                        font-weight: 600;
+                        font-weight: 800;
                         color: Theme.text;
                         wrap: word-wrap;
+                    }
+
+                    Text {
+                        text: w.build;
+                        font-size: 13px;
+                        font-weight: 600;
+                        color: Theme.text-2;
+                        overflow: elide;
                     }
 
                     HorizontalLayout {
@@ -135,6 +291,7 @@ component WeekRow {
                             text: w.dates;
                             vertical-alignment: center;
                             font-size: 12.5px;
+                            font-weight: 700;
                             color: Theme.text-3;
                         }
 
@@ -147,7 +304,7 @@ component WeekRow {
                         if w.status == 3: Chip {
                             height: 22px;
                             text: "Behind";
-                            tone: Theme.warn;
+                            tone: Theme.yellow;
                         }
                         if w.deferred: Chip {
                             height: 22px;
@@ -160,13 +317,6 @@ component WeekRow {
                             tone: root.tone;
                         }
                     }
-
-                    Text {
-                        text: w.build;
-                        font-size: 13.5px;
-                        color: Theme.text-2;
-                        wrap: word-wrap;
-                    }
                 }
 
                 VerticalLayout {
@@ -174,7 +324,7 @@ component WeekRow {
                     horizontal-stretch: 0;
                     Icon {
                         source: Icons.chevron-right;
-                        size: 18px;
+                        size: 20px;
                         tint: Theme.text-3;
                     }
                 }
@@ -193,7 +343,7 @@ export component RoadmapPage inherits Rectangle {
             t: 1;
             in {
                 animate t {
-                    duration: 1000ms;
+                    duration: 1100ms;
                     easing: linear;
                 }
             }
@@ -205,8 +355,8 @@ export component RoadmapPage inherits Rectangle {
             width: root.width;
             padding-left: Theme.pad;
             padding-right: Theme.pad;
-            padding-top: root.top-inset + 22px;
-            padding-bottom: root.bottom-inset + 124px;
+            padding-top: root.top-inset + 20px;
+            padding-bottom: root.bottom-inset + 130px;
             alignment: start;
             Reveal {
                 t: root.t;
@@ -215,12 +365,56 @@ export component RoadmapPage inherits Rectangle {
                     eyebrow: Store.roadmap-subtitle;
                     title: Store.roadmap-title;
                     sub: Store.roadmap-summary;
+                    tone: Theme.grape;
+                }
+            }
+
+            if Store.projects.length > 0: Reveal {
+                t: root.t;
+                index: 1;
+                VerticalLayout {
+                    padding-top: 18px;
+                    spacing: 12px;
+                    HorizontalLayout {
+                        Label {
+                            text: Store.projects.length == 1 ? "1 PORTFOLIO PROJECT" : "\{Store.projects.length} PORTFOLIO PROJECTS";
+                        }
+
+                        Text {
+                            horizontal-alignment: right;
+                            text: "Tap a step to tick it";
+                            font-size: 12px;
+                            font-weight: 700;
+                            color: Theme.text-3;
+                        }
+                    }
+
+                    // runs out to the screen edges so the next card peeks in
+                    Rectangle {
+                        height: 214px;
+                        Flickable {
+                            x: -Theme.pad;
+                            width: root.width;
+                            content-width: pr.preferred-width;
+                            pr := HorizontalLayout {
+                                padding-left: Theme.pad;
+                                padding-right: Theme.pad;
+                                padding-bottom: 8px;
+                                spacing: 14px;
+                                alignment: start;
+                                for p in Store.projects: ProjectItem {
+                                    p: p;
+                                    t: min(root.t * 1.5, 1);
+                                }
+                            }
+                        }
+                    }
                 }
             }
 
             for w[i] in Store.weeks: Reveal {
                 t: root.t;
-                index: i + 1;
+                index: i + 2;
                 if w.month-first: MonthHeader {
                     w: w;
                 }
