@@ -356,6 +356,7 @@ chip, and Today mentions the ones due within a week.
 
 ## Licences
 
+- GOAL's own code is released under the [MIT License](LICENSE). The third-party items below keep their own licences.
 - Slint is available under GPLv3, or under its Royalty-free Desktop, Mobile,
   and Web Applications licence, which asks for attribution. The Settings
   screen shows the "Made with Slint" widget for that reason.
