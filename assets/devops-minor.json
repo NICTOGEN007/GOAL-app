@@ -1,0 +1,313 @@
+{
+  "id": "servers-devops-minor",
+  "kind": "minor",
+  "title": "Servers & DevOps",
+  "subtitle": "Linux · Docker · Redis · Dokploy",
+  "overview": "In 7 weeks, at a few hours a week, go from no server knowledge to a Flask + Redis app that deploys itself from GitHub to your own VPS, with a domain and HTTPS.",
+  "skills": "Linux, networking, Docker and Compose, Redis caching, running your own server, Dokploy. An add-on to DSA, programming fundamentals and projects, not a replacement for them.",
+  "rule": "Try for 20 minutes before asking AI. When you do ask, ask it to explain, and be able to explain every line you run. Break things on purpose and repair them.",
+  "budget": { "minHours": 4, "maxHours": 6 },
+  "routine": [
+    { "days": [1, 3], "kind": "learn", "title": "Learn", "detail": "One hour on the week's topic: read, then type every command yourself", "hours": 1.0, "label": "1 h" },
+    { "days": [5], "kind": "build", "title": "Lab", "detail": "Two hours on the week's build: make it work, break it, fix it", "hours": 2.0, "label": "2 h" },
+    { "days": [2, 4, 6, 7], "kind": "rest", "title": "Main roadmap", "detail": "No minor today. Your major roadmap comes first", "hours": 0.0, "label": "" }
+  ],
+  "outcomes": [
+    "A Flask + Redis app live on your own VPS, deployed by Dokploy on every push",
+    "You can read a server's logs and fix what broke",
+    "You can say why the cache made the API faster, with numbers",
+    "A server you locked down yourself: SSH keys, firewall, nothing open that should not be"
+  ],
+  "projectStages": ["Runs locally", "In Docker", "On the VPS", "Auto-deploy + HTTPS", "README"],
+  "projects": [
+    {
+      "id": "p1",
+      "week": 7,
+      "title": "Flask + Redis on your own server",
+      "desc": "A small Flask API that calls a slow public API, caches the answers in Redis and shows the speed-up. Docker Compose locally, then on your VPS through Dokploy, with a domain and HTTPS."
+    }
+  ],
+  "profiles": [
+    "GitHub repo with the Dockerfile, compose file and a README that explains them",
+    "A short write-up or post: cache hit vs miss, with your measured numbers"
+  ],
+  "outreach": { "target": 0 },
+  "fallBehind": {
+    "text": "Move Week 5 (caching a slow API) to the end. Never skip Week 1 (Linux and networking) or Week 6 (your own server): everything else stands on them.",
+    "skippableWeeks": [5],
+    "criticalWeeks": [1, 6]
+  },
+  "months": [
+    {
+      "title": "Foundations: Linux, Docker, Redis",
+      "goal": "Be at home in a terminal, run anything in a container and know what Redis is for.",
+      "checkpoint": "Your Flask app and Redis start with one docker compose up, and you can explain each line of the Dockerfile.",
+      "explain": [
+        "What happens when you type a domain in the browser (DNS, IP, port)",
+        "Image vs container",
+        "Why Redis is fast, and what you lose when it restarts"
+      ],
+      "checks": [
+        "SSH into a machine with a key, no password",
+        "Flask + Redis start with one docker compose up",
+        "Redis is bound to 127.0.0.1, not 0.0.0.0"
+      ],
+      "weeks": [
+        {
+          "n": 1,
+          "title": "Linux and networking",
+          "groups": [
+            {
+              "title": "The shell",
+              "items": [
+                "Files, folders, permissions (ls -l, chmod, chown)",
+                "Processes and services (ps, kill, systemctl, journalctl)",
+                "Pipes and grep, less, tail -f"
+              ]
+            },
+            {
+              "title": "Networking",
+              "items": [
+                "IP addresses, ports and localhost vs 0.0.0.0",
+                "DNS: what an A record is, dig or nslookup",
+                "SSH and SSH keys (ssh-keygen, ssh-copy-id)",
+                "Firewalls: what ufw allow 22 really does"
+              ]
+            },
+            {
+              "title": "First step",
+              "items": [
+                "Install Docker on your laptop and run sudo docker run hello-world"
+              ]
+            }
+          ],
+          "build": "A notes repo with a cheat sheet of the commands you used and what each one did.",
+          "detail": "Use your own CachyOS laptop as the lab. Find which process listens on a port (ss -tlnp), read a service's log with journalctl -u, and look up your own IP and a domain's IP with dig.\nInstall Docker (on Arch-based systems: pacman -S docker, then systemctl enable --now docker) and run sudo docker run hello-world. Read what it prints: it describes every step Docker just took.\nWrite each command into a cheat sheet in your own words and push it.",
+          "ship": true,
+          "links": [
+            { "label": "MIT Missing Semester: the shell", "url": "https://missing.csail.mit.edu/2020/course-shell/" },
+            { "label": "Ubuntu: the command line for beginners", "url": "https://ubuntu.com/tutorials/command-line-for-beginners" },
+            { "label": "Cloudflare: what is DNS?", "url": "https://www.cloudflare.com/learning/dns/what-is-dns/" },
+            { "label": "ArchWiki: Docker", "url": "https://wiki.archlinux.org/title/Docker" }
+          ]
+        },
+        {
+          "n": 2,
+          "title": "Docker basics",
+          "groups": [
+            {
+              "title": "Concepts",
+              "items": [
+                "Images, containers and layers",
+                "docker run, ps, logs, exec, stop, rm",
+                "Ports (-p) and volumes (-v)"
+              ]
+            },
+            {
+              "title": "Your own image",
+              "items": [
+                "Write a Dockerfile for a small Flask app",
+                "Use a slim base image and a .dockerignore",
+                "Read a container's logs to fix a crash"
+              ]
+            }
+          ],
+          "build": "A Flask app in its own Docker image, built and run from a Dockerfile you can explain line by line.",
+          "detail": "Start from a hello-world Flask app with one /health route. Write the Dockerfile yourself: FROM python slim, COPY the requirements first so the install layer is cached, then the code, then the CMD.\nBreak it on purpose: a typo in the module name, a wrong port, a missing package. Each time, find the cause with docker logs before you fix it.",
+          "ship": true,
+          "links": [
+            { "label": "Docker: get started", "url": "https://docs.docker.com/get-started/" },
+            { "label": "Docker: what is a container?", "url": "https://docs.docker.com/get-started/docker-concepts/the-basics/what-is-a-container/" },
+            { "label": "Dockerfile reference", "url": "https://docs.docker.com/reference/dockerfile/" }
+          ]
+        },
+        {
+          "n": 3,
+          "title": "Docker Compose",
+          "groups": [
+            {
+              "title": "Compose",
+              "items": [
+                "A compose.yaml with two services",
+                "Service names as hostnames on the compose network",
+                "Environment variables and a .env file"
+              ]
+            },
+            {
+              "title": "Running it",
+              "items": [
+                "docker compose up, down, logs -f",
+                "Named volumes so data survives a restart",
+                "Restart policies"
+              ]
+            }
+          ],
+          "build": "Flask + Redis with Docker Compose: a page that counts its visits in Redis.",
+          "detail": "Follow Docker's Compose quickstart, which builds exactly this: a Flask app with a visit counter kept in Redis. Then change it: move the Redis host and port into environment variables, add a named volume, and restart everything to see the count survive.\nPublish only the Flask port. Redis does not need a published port at all, because the app reaches it by service name.",
+          "ship": true,
+          "links": [
+            { "label": "Docker Compose quickstart (Flask + Redis)", "url": "https://docs.docker.com/compose/gettingstarted/" },
+            { "label": "Compose file reference", "url": "https://docs.docker.com/reference/compose-file/" }
+          ]
+        },
+        {
+          "n": 4,
+          "title": "Redis basics",
+          "groups": [
+            {
+              "title": "Start Redis safely",
+              "items": [
+                "docker run -d -p 127.0.0.1:6379:6379 redis",
+                "Connect with redis-cli inside the container"
+              ]
+            },
+            {
+              "title": "Commands",
+              "items": [
+                "SET, GET, DEL, EXISTS",
+                "EXPIRE and TTL",
+                "INCR for counters",
+                "Lists, hashes and sets: one use for each"
+              ]
+            },
+            {
+              "title": "From Python",
+              "items": [
+                "redis-py: connect, set with an expiry, get",
+                "Sessions and simple queues: what Redis is used for"
+              ]
+            }
+          ],
+          "build": "A Python script that uses Redis for a counter, a key that expires and a small job queue.",
+          "detail": "Always bind Redis to 127.0.0.1 as in the command above. A Redis open to the internet is found and taken over within hours.\nIn redis-cli: SET a key, GET it, EXPIRE it for 10 seconds and watch TTL count down. Then do the same from Python with redis-py, and push a few jobs with LPUSH and take them with BRPOP from a second terminal.",
+          "ship": true,
+          "links": [
+            { "label": "Redis: get started", "url": "https://redis.io/docs/latest/develop/get-started/" },
+            { "label": "Redis commands", "url": "https://redis.io/docs/latest/commands/" },
+            { "label": "redis-py docs", "url": "https://redis-py.readthedocs.io/en/stable/" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Ship it: caching, a VPS, Dokploy",
+      "goal": "Make something faster with Redis, then run it on your own server, deployed on every push.",
+      "checkpoint": "Your app is live on your domain over HTTPS, deploys itself from GitHub, and Redis is not reachable from outside.",
+      "explain": [
+        "Cache hit vs miss, and when a cache gives stale data",
+        "What SSH keys and a firewall protect you from",
+        "What Dokploy does for you, and what it does not"
+      ],
+      "checks": [
+        "Speed-up measured and written in the README",
+        "Password login over SSH is turned off",
+        "The app answers on your domain over HTTPS",
+        "A push to GitHub deploys without you logging in"
+      ],
+      "weeks": [
+        {
+          "n": 5,
+          "title": "Cache a slow API with Redis",
+          "groups": [
+            {
+              "title": "The pattern",
+              "items": [
+                "Cache-aside: look in Redis, else call the API and store the answer",
+                "Pick a key and a TTL",
+                "Invalidate or let it expire"
+              ]
+            },
+            {
+              "title": "Measure",
+              "items": [
+                "Time a cold call and a cached call",
+                "Show hit or miss in the response or the logs"
+              ]
+            }
+          ],
+          "build": "Your Flask app calls a slow public API, caches the answers in Redis and the README shows the measured speed-up.",
+          "detail": "Use any free public API (weather, a country or a Pokémon lookup), or add time.sleep(2) to fake a slow one. Write the cache-aside code yourself before reading an example.\nMeasure with curl -w '%{time_total}' or a small Python loop: ten cold calls, ten cached ones. Put the two numbers in the README together with why they differ.",
+          "ship": true,
+          "links": [
+            { "label": "redis-py docs", "url": "https://redis-py.readthedocs.io/en/stable/" },
+            { "label": "Redis: EXPIRE", "url": "https://redis.io/docs/latest/commands/expire/" }
+          ]
+        },
+        {
+          "n": 6,
+          "title": "Your own server",
+          "groups": [
+            {
+              "title": "Rent and log in",
+              "items": [
+                "Pick a VPS with 2 GB+ RAM and 30 GB+ disk (Contabo or any other)",
+                "Check the GitHub Student Pack for free credit",
+                "Log in with an SSH key, then turn password login off"
+              ]
+            },
+            {
+              "title": "Lock it down",
+              "items": [
+                "A non-root user with sudo",
+                "ufw: allow 22, 80 and 443 only",
+                "Automatic security updates"
+              ]
+            },
+            {
+              "title": "Deploy by hand",
+              "items": [
+                "Install Docker, git clone your app, docker compose up -d",
+                "Open it on the server's IP and read the logs"
+              ]
+            }
+          ],
+          "build": "Your Flask + Redis app running on your VPS, deployed by hand, with SSH keys and a firewall.",
+          "detail": "Any Linux VPS works. Compare prices, and look at the GitHub Student Pack before paying. Take Ubuntu LTS or Debian, and at least 2 GB RAM and 30 GB disk, because Dokploy needs that next week.\nDo the setup yourself, in this order: SSH key, non-root user, password login off, ufw. Keep a second SSH session open while changing SSH settings so a mistake cannot lock you out.\nDeploy by hand once so you know what Dokploy automates. Check from your laptop that port 6379 is closed (nc -zv your-ip 6379 must fail).",
+          "ship": true,
+          "links": [
+            { "label": "DigitalOcean: initial server setup", "url": "https://www.digitalocean.com/community/tutorials/initial-server-setup-with-ubuntu" },
+            { "label": "Ubuntu: UFW", "url": "https://help.ubuntu.com/community/UFW" },
+            { "label": "GitHub Student Developer Pack", "url": "https://education.github.com/pack" },
+            { "label": "Contabo VPS", "url": "https://contabo.com/en/vps/" }
+          ]
+        },
+        {
+          "n": 7,
+          "title": "Dokploy: deploy from GitHub",
+          "groups": [
+            {
+              "title": "Install",
+              "items": [
+                "Install Dokploy on the VPS and open its dashboard",
+                "Lock the dashboard down: strong password, then a domain"
+              ]
+            },
+            {
+              "title": "Deploy",
+              "items": [
+                "Connect GitHub and deploy your compose app",
+                "Point a domain's A record at the server",
+                "HTTPS with Let's Encrypt",
+                "Auto-deploy on push, and read a failed deploy's logs"
+              ]
+            }
+          ],
+          "build": "Push to GitHub and your app redeploys itself on your domain over HTTPS.",
+          "detail": "Follow the official installation guide. Dokploy needs at least 2 GB RAM and 30 GB disk. Recreate last week's app in Dokploy from your GitHub repo, add the domain and turn on HTTPS.\nMake a deploy fail on purpose (a broken requirements.txt) and find the cause in Dokploy's logs. Fix it with a push.\nFree domains work for learning. A cheap one costs about a dollar a year with some providers.",
+          "ship": true,
+          "links": [
+            { "label": "Dokploy: installation", "url": "https://docs.dokploy.com/docs/core/installation" },
+            { "label": "Dokploy docs", "url": "https://docs.dokploy.com/docs/core" },
+            { "label": "Let's Encrypt: how it works", "url": "https://letsencrypt.org/how-it-works/" }
+          ]
+        }
+      ]
+    }
+  ],
+  "courses": [
+    { "label": "MIT Missing Semester", "url": "https://missing.csail.mit.edu/", "covers": "Shell, scripting, SSH and the tools around them", "weeks": "1" },
+    { "label": "Docker docs: get started", "url": "https://docs.docker.com/get-started/", "covers": "Images, containers, Compose", "weeks": "2–3" },
+    { "label": "Redis docs", "url": "https://redis.io/docs/latest/", "covers": "Commands, data types, clients", "weeks": "4–5" },
+    { "label": "Dokploy docs", "url": "https://docs.dokploy.com/docs/core", "covers": "Install, apps, domains, HTTPS", "weeks": "7" }
+  ]
+}

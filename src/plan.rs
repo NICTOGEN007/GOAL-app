@@ -47,6 +47,13 @@ pub fn monday_of(date: NaiveDate) -> NaiveDate {
     date - Duration::days(date.weekday().num_days_from_monday() as i64)
 }
 
+/// The Monday a plan starting today should count from: this week, or next
+/// week from Thursday on, when most of the week's learning days are gone.
+pub fn default_start(today: NaiveDate) -> NaiveDate {
+    let weeks = if today.weekday().num_days_from_monday() >= 3 { 1 } else { 0 };
+    monday_of(today) + Duration::days(7 * weeks)
+}
+
 impl<'a> Plan<'a> {
     pub fn new(rm: &'a Roadmap, st: &'a State, today: NaiveDate) -> Plan<'a> {
         let weeks = rm.weeks();

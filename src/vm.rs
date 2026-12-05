@@ -11,7 +11,7 @@ use crate::plan::{Phase, Plan, WeekStatus};
 use crate::roadmap::Roadmap;
 use crate::state::State;
 use crate::{
-    CheckRow, CourseRow, DayBar, ExplainRow, GoalRow, LinkRow, MonthCard, OutreachRow, OutreachVM, ProjectCard, RepoHit,
+    CheckRow, CourseRow, DayBar, ExplainRow, GoalRow, LinkRow, MinorCard, MonthCard, OutreachRow, OutreachVM, ProjectCard, RepoHit,
     RoadmapRow, SettingsVM, ShipDot, StartOption, StatsVM, TodayVM, TopicRow, WeekCard, WeekDetail,
 };
 
@@ -722,16 +722,92 @@ pub fn resume_week(rm: &Roadmap, st: &State, today: NaiveDate) -> Option<u32> {
     Plan::new(rm, &resumed, today).focus_week().map(|w| w.week.n)
 }
 
-/// One row per roadmap in the Settings list. `active` is the one in use;
-/// the others are looked up with `archived`.
-pub fn roadmap_rows(library: &[Roadmap], active: &Roadmap, active_state: &State, archived: impl Fn(&str) -> Option<State>, today: NaiveDate) -> Vec<RoadmapRow> {
+/// The minor roadmap's card on Today and its section on Progress.
+pub fn minor_card(plan: &Plan) -> MinorCard {
+    let rm = plan.rm;
+    let st = plan.st;
+    let phase = plan.phase();
+    let mut card = MinorCard {
+        title: s(&rm.title),
+        phase: match phase {
+            Phase::NotStarted => 0,
+            Phase::Before { .. } => 1,
+            Phase::Active { .. } => 2,
+            Phase::Paused { .. } => 3,
+            Phase::Finished => 4,
+        },
+        week_count: plan.slot_count() as i32,
+        overall: plan.overall_progress(),
+        weeks_kept: plan.weeks_kept() as i32,
+        weeks_total: plan.weeks().len() as i32,
+        hours: s(fmt_hours(st.total_minutes())),
+        hours_week: plan.week_minutes() as f32 / 60.0,
+        budget_min: rm.budget.min_hours,
+        budget_max: rm.budget.max_hours,
+        finish: s(plan.finish_date().map(fmt_long).unwrap_or_default()),
+        ..Default::default()
+    };
+    if let Some(w) = plan.focus_week() {
+        let n = w.week.n;
+        card.week_n = n as i32;
+        card.month_n = w.month as i32 + 1;
+        card.week_title = s(&w.week.title);
+        card.week_progress = plan.week_progress(n);
+    }
+    let routine = plan.routine_today();
+    card.today_kind = routine.map(|r| kind_code(&r.kind)).unwrap_or(1);
+    card.today = s(match (phase, routine) {
+        (Phase::Active { .. }, Some(r)) if !r.label.is_empty() => format!("{} today · {}", r.title, r.label),
+        (Phase::Active { .. }, Some(r)) => r.title.clone(),
+        (Phase::Active { .. }, None) => "Nothing planned today".to_string(),
+        (Phase::Before { days }, _) => match days {
+            1 => "Week 1 starts tomorrow".to_string(),
+            d => format!("Week 1 starts in {d} days"),
+        },
+        (Phase::Paused { .. }, _) => "Paused while exam mode is on".to_string(),
+        (Phase::Finished, _) => format!("All {} weeks done", plan.slot_count()),
+        (Phase::NotStarted, _) => String::new(),
+    });
+    if let Phase::Active { .. } = phase {
+        card.behind = plan.behind_weeks().len() as i32;
+    }
+    card.status = s(match card.week_n {
+        0 => format!("{}%", (card.overall * 100.0).round() as i32),
+        n => format!("Week {n} of {} · {}%", card.week_count, (card.overall * 100.0).round() as i32),
+    });
+    card
+}
+
+/// The next few topics of the minor's current week, for its card on Today.
+pub fn minor_topics(plan: &Plan) -> Vec<TopicRow> {
+    if !matches!(plan.phase(), Phase::Active { .. }) {
+        return Vec::new();
+    }
+    let Some(w) = plan.focus_week() else { return Vec::new() };
+    plan.next_topics(w.week.n, 3).into_iter().map(|(key, text)| TopicRow { header: false, key: s(key), text: s(text), done: false }).collect()
+}
+
+/// One row per roadmap in the Settings list. `major` is the one in use and
+/// `minor` the one running next to it; the others are looked up with `archived`.
+pub fn roadmap_rows(
+    library: &[Roadmap],
+    major: (&Roadmap, &State),
+    minor: Option<(&Roadmap, &State)>,
+    archived: impl Fn(&str) -> Option<State>,
+    today: NaiveDate,
+) -> Vec<RoadmapRow> {
     library
         .iter()
         .map(|rm| {
-            let is_active = rm.id == active.id;
-            let state = if is_active { Some(active_state.clone()) } else { archived(&rm.id) };
+            let running = [Some(major), minor].into_iter().flatten().find(|(r, _)| r.id == rm.id);
+            let is_active = running.is_some();
+            let state = match running {
+                Some((_, st)) => Some(st.clone()),
+                None => archived(&rm.id),
+            };
             let progress = state.as_ref().map(|st| Plan::new(rm, st, today).overall_progress()).unwrap_or(0.0);
             let (status, chip) = match &state {
+                _ if is_active && rm.is_minor() => (1, "Running · tap to stop".to_string()),
                 _ if is_active => (1, "Active".to_string()),
                 Some(st) if st.start.is_some() => {
                     // The week it was set aside (or went into exam mode).
@@ -743,7 +819,7 @@ pub fn roadmap_rows(library: &[Roadmap], active: &Roadmap, active_state: &State,
                 }
                 _ => (0, "Not started".to_string()),
             };
-            RoadmapRow { id: s(&rm.id), title: s(&rm.title), subtitle: s(&rm.subtitle), progress, status, chip: s(chip) }
+            RoadmapRow { id: s(&rm.id), title: s(&rm.title), subtitle: s(&rm.subtitle), progress, status, chip: s(chip), minor: rm.is_minor() }
         })
         .collect()
 }
@@ -751,7 +827,7 @@ pub fn roadmap_rows(library: &[Roadmap], active: &Roadmap, active_state: &State,
 /// The file the Android side reads for the daily reminder and the widget.
 /// Everything is worked out here so the Java code only has to look up
 /// today's date.
-pub fn schedule_json(rm: &Roadmap, st: &State, today: NaiveDate) -> String {
+pub fn schedule_json(rm: &Roadmap, st: &State, minor: Option<(&Roadmap, &State)>, today: NaiveDate) -> String {
     let mut days = serde_json::Map::new();
     for offset in 0..28 {
         let date = today + Duration::days(offset);
@@ -801,7 +877,11 @@ pub fn schedule_json(rm: &Roadmap, st: &State, today: NaiveDate) -> String {
                     if kind != 1 {
                         let head = if label.is_empty() { format!("Week {n}") } else { format!("Week {n} · {}", routine.map(|r| r.title.as_str()).unwrap_or("")) };
                         entry.insert("title".into(), json!(format!("{head}: {title}")));
-                        entry.insert("body".into(), json!(detail));
+                        let body = match minor.and_then(|(rm, st)| minor_line(rm, st, date)) {
+                            Some(line) => format!("{detail}\n{line}"),
+                            None => detail,
+                        };
+                        entry.insert("body".into(), json!(body));
                     }
                 }
             }
@@ -819,6 +899,17 @@ pub fn schedule_json(rm: &Roadmap, st: &State, today: NaiveDate) -> String {
         "days": days,
     })
     .to_string()
+}
+
+/// One line for the daily reminder about the minor roadmap, on days it has
+/// something planned: "+ Servers & DevOps · Week 2: Learn, 1 h".
+pub fn minor_line(rm: &Roadmap, st: &State, date: NaiveDate) -> Option<String> {
+    let plan = Plan::new(rm, st, date);
+    let Phase::Active { slot, .. } = plan.phase() else { return None };
+    let week = plan.week_in_slot(slot)?;
+    let routine = plan.routine_today().filter(|r| r.kind != "rest")?;
+    let what = if routine.label.is_empty() { routine.title.clone() } else { format!("{}, {}", routine.title, routine.label) };
+    Some(format!("+ {} · Week {}: {what}", rm.title, week.week.n))
 }
 
 #[cfg(test)]
@@ -922,7 +1013,7 @@ mod tests {
         let mut st = State::fresh(&rm);
         st.start = Some(d(2026, 11, 9));
         st.settings.reminders = true;
-        let v: serde_json::Value = serde_json::from_str(&schedule_json(&rm, &st, d(2026, 11, 12))).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&schedule_json(&rm, &st, None, d(2026, 11, 12))).unwrap();
         assert_eq!(v["enabled"], true);
         assert_eq!(v["hour"], 19);
         let thu = &v["days"]["2026-11-12"];
@@ -934,7 +1025,7 @@ mod tests {
         assert_eq!(v["days"].as_object().unwrap().len(), 28);
 
         crate::plan::set_exam_mode(&rm, &mut st, d(2026, 11, 12), true);
-        let v: serde_json::Value = serde_json::from_str(&schedule_json(&rm, &st, d(2026, 11, 12))).unwrap();
+        let v: serde_json::Value = serde_json::from_str(&schedule_json(&rm, &st, None, d(2026, 11, 12))).unwrap();
         assert_eq!(v["days"]["2026-11-12"]["line1"], "EXAM MODE");
         assert!(v["days"]["2026-11-12"].get("title").is_none());
     }
@@ -1062,7 +1153,7 @@ mod tests {
         let today = d(2026, 12, 9);
 
         // Freelancing is active, the internship was never opened.
-        let rows = roadmap_rows(&library, &free, &st, |_| None, today);
+        let rows = roadmap_rows(&library, (&free, &st), None, |_| None, today);
         assert_eq!(rows.len(), 2);
         assert_eq!((rows[0].status, rows[0].chip.as_str()), (1, "Active"));
         assert!(rows[0].progress > 0.0);
@@ -1071,7 +1162,7 @@ mod tests {
 
         // After switching, the freelancing roadmap shows as paused since its week began.
         let paused = st.paused(today);
-        let rows = roadmap_rows(&library, &intern, &State::fresh(&intern), |id| (id == free.id).then(|| paused.clone()), today);
+        let rows = roadmap_rows(&library, (&intern, &State::fresh(&intern)), None, |id| (id == free.id).then(|| paused.clone()), today);
         assert_eq!((rows[0].status, rows[0].chip.as_str()), (2, "Paused · since 7 Dec"));
         assert_eq!(rows[0].progress, Plan::new(&free, &st, today).overall_progress());
         assert_eq!((rows[1].status, rows[1].chip.as_str()), (1, "Active"));
@@ -1121,5 +1212,69 @@ mod tests {
             }
             assert!(!w.week.detail.is_empty(), "week {} should keep its longer text", w.week.n);
         }
+    }
+
+    fn devops() -> Roadmap {
+        Roadmap::parse(crate::roadmap::DEVOPS_ROADMAP).unwrap()
+    }
+
+    #[test]
+    fn the_minor_card_follows_its_own_plan() {
+        let rm = devops();
+        let mut st = State::fresh(&rm);
+        st.start = Some(d(2026, 12, 7));
+        // Before the start.
+        let card = minor_card(&Plan::new(&rm, &st, d(2026, 12, 3)));
+        assert_eq!((card.phase, card.week_n, card.week_count), (1, 1, 7));
+        assert_eq!(card.today.as_str(), "Week 1 starts in 4 days");
+        assert!(minor_topics(&Plan::new(&rm, &st, d(2026, 12, 3))).is_empty());
+        // Monday of week 2 is a learn day; Tuesday is the major's.
+        st.topics.insert("w2.g0.i0".into(), d(2026, 12, 14));
+        let plan = Plan::new(&rm, &st, d(2026, 12, 14));
+        let card = minor_card(&plan);
+        assert_eq!((card.phase, card.week_n, card.today_kind), (2, 2, 0));
+        assert_eq!(card.today.as_str(), "Learn today · 1 h");
+        assert_eq!(card.status.as_str(), format!("Week 2 of 7 · {}%", (plan.overall_progress() * 100.0).round() as i32));
+        assert_eq!(card.behind, 1, "week 1 was left unfinished");
+        let topics = minor_topics(&plan);
+        assert_eq!(topics.len(), 3);
+        assert_eq!(topics[0].key.as_str(), "w2.g0.i1", "ticked topics are skipped");
+        let tuesday = minor_card(&Plan::new(&rm, &st, d(2026, 12, 15)));
+        assert_eq!((tuesday.today_kind, tuesday.today.as_str()), (1, "Main roadmap"));
+    }
+
+    #[test]
+    fn the_reminder_mentions_the_minor_on_its_days() {
+        let major = Roadmap::default_roadmap();
+        let mut st = State::fresh(&major);
+        st.start = Some(d(2026, 12, 7));
+        st.settings.reminders = true;
+        let rm = devops();
+        let mut minor = State::fresh(&rm);
+        minor.start = Some(d(2026, 12, 7));
+        assert_eq!(minor_line(&rm, &minor, d(2026, 12, 9)).as_deref(), Some("+ Servers & DevOps · Week 1: Learn, 1 h"));
+        assert_eq!(minor_line(&rm, &minor, d(2026, 12, 11)).as_deref(), Some("+ Servers & DevOps · Week 1: Lab, 2 h"));
+        assert_eq!(minor_line(&rm, &minor, d(2026, 12, 10)), None, "nothing on the major's days");
+        assert_eq!(minor_line(&rm, &minor, d(2026, 12, 2)), None, "nothing before it starts");
+
+        let v: serde_json::Value = serde_json::from_str(&schedule_json(&major, &st, Some((&rm, &minor)), d(2026, 12, 7))).unwrap();
+        let body = v["days"]["2026-12-09"]["body"].as_str().unwrap();
+        assert!(body.ends_with("\n+ Servers & DevOps · Week 1: Learn, 1 h"), "{body}");
+        let plain: serde_json::Value = serde_json::from_str(&schedule_json(&major, &st, None, d(2026, 12, 7))).unwrap();
+        assert!(!plain["days"]["2026-12-09"]["body"].as_str().unwrap().contains("DevOps"));
+    }
+
+    #[test]
+    fn settings_rows_mark_the_running_minor() {
+        let major = Roadmap::default_roadmap();
+        let st = State::fresh(&major);
+        let rm = devops();
+        let minor = State::fresh(&rm);
+        let library = crate::roadmap::builtins();
+        let rows = roadmap_rows(&library, (&major, &st), Some((&rm, &minor)), |_| None, d(2026, 12, 7));
+        assert_eq!(rows.iter().map(|r| (r.status, r.minor)).collect::<Vec<_>>(), [(1, false), (0, false), (1, true)]);
+        let rows = roadmap_rows(&library, (&major, &st), None, |_| None, d(2026, 12, 7));
+        assert_eq!(rows[2].status, 0);
+        assert_eq!(rows[2].chip.as_str(), "Not started");
     }
 }

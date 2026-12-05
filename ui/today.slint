@@ -1,6 +1,6 @@
 import { Theme, Icons } from "theme.slint";
-import { Store, Nav, TodayVM } from "store.slint";
-import { Icon, Ring, Reveal, Card, Tile, Tap, PillButton, IconButton, Chip, Label, IconTile, CountUp, Flame } from "widgets.slint";
+import { Store, Nav, TodayVM, MinorCard } from "store.slint";
+import { Icon, Ring, Reveal, Card, Tile, Tap, PillButton, IconButton, Chip, Label, IconTile, CountUp, Flame, TopicItem } from "widgets.slint";
 
 component StatusPill inherits Rectangle {
     in property <string> text;
@@ -54,6 +54,7 @@ export component TodayPage inherits Rectangle {
     in property <length> bottom-inset;
     property <float> t: 0;
     property <TodayVM> vm: Store.today;
+    property <MinorCard> mc: Store.minor-card;
     property <color> tone: Theme.month-color(max(vm.month-n, 1));
     property <color> next-tone: Theme.candy(Store.dsa.next-tone);
     property <bool> lit: root.active && Nav.page == 0;
@@ -642,6 +643,112 @@ export component TodayPage inherits Rectangle {
                 }
             }
 
+            // ---- the minor roadmap ----
+            if Store.has-minor && mc.phase != 0: Reveal {
+                t: root.t;
+                index: 5;
+                Card {
+                    VerticalLayout {
+                        padding: 16px;
+                        spacing: 10px;
+                        Rectangle {
+                            min-height: head.preferred-height;
+                            Tap {
+                                radius: 14px;
+                                clicked => {
+                                    if (mc.week-n > 0) {
+                                        Store.open-minor-week(mc.week-n);
+                                    }
+                                }
+                            }
+
+                            head := HorizontalLayout {
+                                spacing: 14px;
+                                VerticalLayout {
+                                    alignment: center;
+                                    horizontal-stretch: 0;
+                                    Ring {
+                                        size: 54px;
+                                        thickness: 8px;
+                                        progress: mc.week-progress * min(root.t * 2, 1);
+                                        color: Theme.grape;
+                                        Text {
+                                            text: "\{Math.round(mc.week-progress * 100)}%";
+                                            horizontal-alignment: center;
+                                            vertical-alignment: center;
+                                            font-family: Theme.display;
+                                            font-size: 15px;
+                                            font-weight: 800;
+                                            color: Theme.text;
+                                        }
+                                    }
+                                }
+
+                                VerticalLayout {
+                                    alignment: center;
+                                    spacing: 4px;
+                                    HorizontalLayout {
+                                        spacing: 8px;
+                                        Label {
+                                            text: "MINOR · " + mc.title;
+                                            color: Theme.grape;
+                                            overflow: elide;
+                                        }
+
+                                        if mc.week-n > 0: Text {
+                                            horizontal-stretch: 0;
+                                            text: "Open week ›";
+                                            font-size: 13px;
+                                            font-weight: 800;
+                                            color: Theme.grape;
+                                        }
+                                    }
+
+                                    Text {
+                                        text: mc.week-n > 0 ? "Week \{mc.week-n}: " + mc.week-title : mc.title;
+                                        font-size: 16px;
+                                        font-weight: 800;
+                                        color: Theme.text;
+                                        wrap: word-wrap;
+                                    }
+
+                                    Text {
+                                        text: mc.today == "" ? mc.status : mc.status + " · " + mc.today;
+                                        font-size: 13px;
+                                        font-weight: 600;
+                                        color: mc.behind > 0 ? Theme.warn : Theme.text-2;
+                                        wrap: word-wrap;
+                                    }
+                                }
+                            }
+                        }
+
+                        for topic in Store.minor-topics: TopicItem {
+                            text: topic.text;
+                            done: topic.done;
+                            tone: Theme.grape;
+                            toggled => {
+                                Store.toggle-minor-topic(topic.key);
+                            }
+                        }
+
+                        if mc.phase == 2: HorizontalLayout {
+                            alignment: start;
+                            PillButton {
+                                compact: true;
+                                text: Store.minor-timer-running ? "Stop  " + Store.minor-timer-text : "Start minor focus";
+                                icon: Store.minor-timer-running ? Icons.stop : Icons.play;
+                                tone: Store.minor-timer-running ? Theme.orange : Theme.grape;
+                                on-tone: Theme.on-candy;
+                                tapped => {
+                                    Store.toggle-minor-timer();
+                                }
+                            }
+                        }
+                    }
+                }
+            }
+
             // ---- push detected on GitHub ----
             if vm.push-hint != "" && vm.phase == 2: Reveal {
                 t: root.t;
@@ -679,7 +786,7 @@ export component TodayPage inherits Rectangle {
                                 text: "Log it";
                                 on-tone: Theme.on-candy;
                                 tapped => {
-                                    Store.set-ship(vm.week-n, vm.push-hint-url);
+                                    Store.set-major-ship(vm.week-n, vm.push-hint-url);
                                 }
                             }
                         }
@@ -775,7 +882,7 @@ export component TodayPage inherits Rectangle {
                                 tone: Theme.yellow;
                                 on-tone: Theme.on-candy;
                                 tapped => {
-                                    Store.defer-week(vm.defer-week);
+                                    Store.defer-major-week(vm.defer-week);
                                 }
                             }
                             if vm.can-catchup: PillButton {

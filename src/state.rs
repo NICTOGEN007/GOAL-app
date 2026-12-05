@@ -262,6 +262,14 @@ impl Storage {
         self.dir.join(format!("state-{}.json", Self::safe_id(roadmap_id)))
     }
 
+    fn minor_path(&self) -> PathBuf {
+        self.dir.join("minor.json")
+    }
+
+    fn minor_state_path(&self) -> PathBuf {
+        self.dir.join("minor-state.json")
+    }
+
     fn library_dir(&self) -> PathBuf {
         self.dir.join("roadmaps")
     }
@@ -271,9 +279,67 @@ impl Storage {
     pub fn load_roadmap(&self) -> Roadmap {
         let saved = std::fs::read_to_string(self.roadmap_path()).ok().and_then(|s| Roadmap::parse(&s).ok());
         match saved {
-            Some(rm) => builtins().into_iter().find(|b| b.id == rm.id).unwrap_or(rm),
-            None => Roadmap::default_roadmap(),
+            Some(rm) if !rm.is_minor() => builtins().into_iter().find(|b| b.id == rm.id).unwrap_or(rm),
+            _ => Roadmap::default_roadmap(),
         }
+    }
+
+    /// The minor roadmap running next to the major one, with its progress.
+    pub fn load_minor(&self) -> Option<(Roadmap, State)> {
+        let saved = std::fs::read_to_string(self.minor_path()).ok().and_then(|s| Roadmap::parse(&s).ok())?;
+        let rm = builtins().into_iter().find(|b| b.id == saved.id).unwrap_or(saved);
+        if !rm.is_minor() {
+            return None;
+        }
+        let st = std::fs::read_to_string(self.minor_state_path())
+            .ok()
+            .and_then(|s| serde_json::from_str::<State>(&s).ok())
+            .filter(|st| st.roadmap_id == rm.id)
+            .unwrap_or_else(|| State::fresh(&rm));
+        Some((rm, st))
+    }
+
+    pub fn save_minor_state(&self, state: &State) -> std::io::Result<()> {
+        write_atomic(&self.minor_state_path(), &serde_json::to_string(state).unwrap_or_default())
+    }
+
+    /// Runs a minor roadmap from the library next to the major one.
+    pub fn set_minor(&self, current: Option<&State>, id: &str, today: NaiveDate) -> Result<(Roadmap, State), String> {
+        let rm = self.library().into_iter().find(|r| r.id == id).ok_or("That roadmap is not in the list any more")?;
+        self.start_minor(current, &serde_json::to_string(&rm).unwrap_or_default(), today)
+    }
+
+    /// Runs a minor roadmap next to the major one. The minor it replaces is
+    /// set aside from `today`, like a major one, and carries on later where it
+    /// stopped. A minor that never ran starts this week (next week from Thursday).
+    pub fn start_minor(&self, current: Option<&State>, new_json: &str, today: NaiveDate) -> Result<(Roadmap, State), String> {
+        let rm = Roadmap::parse(new_json)?;
+        if !rm.is_minor() {
+            return Err(format!("\"{}\" is a major roadmap", rm.title));
+        }
+        if let Some(current) = current.filter(|c| !c.roadmap_id.is_empty()) {
+            self.archive(current, today)?;
+        }
+        self.remember(&rm, new_json);
+        write_atomic(&self.minor_path(), new_json).map_err(|e| e.to_string())?;
+        let mut state = self.archived_state(&rm.id).map(|s| s.resumed(today)).unwrap_or_else(|| State::fresh(&rm));
+        if state.start.is_none() {
+            state.start = Some(crate::plan::default_start(today));
+        }
+        self.save_minor_state(&state).map_err(|e| e.to_string())?;
+        Ok((rm, state))
+    }
+
+    /// Stops the minor roadmap. Its progress is kept, paused, for later.
+    pub fn stop_minor(&self, current: &State, today: NaiveDate) -> Result<(), String> {
+        self.archive(current, today)?;
+        let _ = std::fs::remove_file(self.minor_state_path());
+        std::fs::remove_file(self.minor_path()).map_err(|e| e.to_string())
+    }
+
+    /// Keeps a roadmap's progress, paused from `today`, while it is not running.
+    fn archive(&self, state: &State, today: NaiveDate) -> Result<(), String> {
+        write_atomic(&self.archive_path(&state.roadmap_id), &serde_json::to_string(&state.paused(today)).unwrap_or_default()).map_err(|e| e.to_string())
     }
 
     /// Keeps a roadmap that is not built in, so it stays in the list after switching away.
@@ -343,9 +409,11 @@ impl Storage {
     /// and, when loaded again, carries on from the week it stopped at.
     pub fn switch_roadmap(&self, current: &State, new_json: &str, today: NaiveDate) -> Result<(Roadmap, State), String> {
         let rm = Roadmap::parse(new_json)?;
+        if rm.is_minor() {
+            return Err(format!("\"{}\" is a minor roadmap. It runs next to your major one", rm.title));
+        }
         if !current.roadmap_id.is_empty() {
-            write_atomic(&self.archive_path(&current.roadmap_id), &serde_json::to_string(&current.paused(today)).unwrap_or_default())
-                .map_err(|e| e.to_string())?;
+            self.archive(current, today)?;
         }
         self.remember(&rm, new_json);
         write_atomic(&self.roadmap_path(), new_json).map_err(|e| e.to_string())?;
@@ -399,8 +467,8 @@ fn write_atomic(path: &Path, contents: &str) -> std::io::Result<()> {
     std::fs::rename(&tmp, path)
 }
 
-/// A full backup: the roadmap, the progress made on it and the DSA log.
-/// The LeetCode login is never part of it.
+/// A full backup: the roadmap, the progress made on it, the minor roadmap
+/// with its progress and the DSA log. The LeetCode login is never part of it.
 #[derive(Serialize, Deserialize)]
 pub struct Backup {
     pub app: String,
@@ -409,12 +477,23 @@ pub struct Backup {
     /// Missing in backups made before the DSA log existed.
     #[serde(default, skip_serializing_if = "Option::is_none")]
     pub dsa: Option<DsaState>,
+    /// Missing when no minor roadmap was running, and in backups made before minors existed.
+    #[serde(default, skip_serializing_if = "Option::is_none")]
+    pub minor: Option<Track>,
+}
+
+/// A roadmap together with the progress made on it.
+#[derive(Serialize, Deserialize, Clone, Debug)]
+pub struct Track {
+    pub roadmap: Roadmap,
+    pub state: State,
 }
 
 pub const BACKUP_TAG: &str = "roadmap-tracker-backup-v1";
 
-pub fn make_backup(roadmap: &Roadmap, state: &State, dsa: &DsaState) -> String {
-    serde_json::to_string_pretty(&Backup { app: BACKUP_TAG.into(), roadmap: roadmap.clone(), state: state.clone(), dsa: Some(dsa.clone()) })
+pub fn make_backup(roadmap: &Roadmap, state: &State, dsa: &DsaState, minor: Option<(&Roadmap, &State)>) -> String {
+    let minor = minor.map(|(rm, st)| Track { roadmap: rm.clone(), state: st.clone() });
+    serde_json::to_string_pretty(&Backup { app: BACKUP_TAG.into(), roadmap: roadmap.clone(), state: state.clone(), dsa: Some(dsa.clone()), minor })
         .unwrap_or_default()
 }
 
@@ -428,10 +507,16 @@ pub fn parse_import(text: &str) -> Result<Imported, String> {
     let value: serde_json::Value = serde_json::from_str(text).map_err(|_| "That file is not valid JSON".to_string())?;
     if value.get("app").and_then(|v| v.as_str()) == Some(BACKUP_TAG) {
         let backup: Backup = serde_json::from_value(value).map_err(|e| format!("Backup could not be read: {e}"))?;
-        if backup.state.roadmap_id != backup.roadmap.id {
+        if backup.state.roadmap_id != backup.roadmap.id || backup.roadmap.is_minor() {
             return Err("Backup is inconsistent".into());
         }
         Roadmap::parse(&serde_json::to_string(&backup.roadmap).unwrap_or_default())?;
+        if let Some(minor) = &backup.minor {
+            if minor.state.roadmap_id != minor.roadmap.id || !minor.roadmap.is_minor() {
+                return Err("Backup is inconsistent".into());
+            }
+            Roadmap::parse(&serde_json::to_string(&minor.roadmap).unwrap_or_default())?;
+        }
         Ok(Imported::Backup(Box::new(backup)))
     } else {
         Roadmap::parse(text)?;
@@ -491,7 +576,7 @@ mod tests {
         let rm = Roadmap::default_roadmap();
         let mut st = State::fresh(&rm);
         st.client_won = true;
-        let backup = make_backup(&rm, &st, &DsaState::new(d(2026, 11, 28)));
+        let backup = make_backup(&rm, &st, &DsaState::new(d(2026, 11, 28)), None);
         match parse_import(&backup).unwrap() {
             Imported::Backup(b) => assert!(b.state.client_won),
             _ => panic!("expected backup"),
@@ -638,19 +723,19 @@ mod tests {
         let free = Roadmap::default_roadmap();
         let store = Storage::new(temp_dir("library"));
         let ids = |s: &Storage| s.library().into_iter().map(|r| r.id).collect::<Vec<_>>();
-        assert_eq!(ids(&store), ["ai-freelancing-m1-3", "summer-internship-2027"]);
+        assert_eq!(ids(&store), ["ai-freelancing-m1-3", "summer-internship-2027", "servers-devops-minor"]);
 
         let other = r#"{"id":"my own/plan","title":"Mine","months":[{"title":"M","weeks":[{"n":1,"title":"One"}]}]}"#;
         let st = store.load_state(&free);
         let (_, st2) = store.switch_roadmap(&st, other, d(2026, 12, 1)).unwrap();
-        assert_eq!(ids(&store), ["ai-freelancing-m1-3", "summer-internship-2027", "my own/plan"]);
+        assert_eq!(ids(&store), ["ai-freelancing-m1-3", "summer-internship-2027", "servers-devops-minor", "my own/plan"]);
         assert!(store.dir().join("roadmaps").join("my_own_plan.json").exists());
 
         // Switching away keeps it in the list, and a built-in id is never duplicated.
         store.switch_to(&st2, "summer-internship-2027", d(2026, 12, 1)).unwrap();
-        assert_eq!(ids(&store).len(), 3);
+        assert_eq!(ids(&store).len(), 4);
         store.switch_roadmap(&State::fresh(&free), crate::roadmap::DEFAULT_ROADMAP, d(2026, 12, 1)).unwrap();
-        assert_eq!(ids(&store).len(), 3);
+        assert_eq!(ids(&store).len(), 4);
         assert!(store.switch_to(&st2, "nothing", d(2026, 12, 1)).is_err());
         let _ = std::fs::remove_dir_all(store.dir());
     }
@@ -660,7 +745,7 @@ mod tests {
         let store = Storage::new(temp_dir("migrate"));
         let other = r#"{"id":"custom","title":"Custom","months":[{"weeks":[{"n":1}]}]}"#;
         std::fs::write(store.dir().join("roadmap.json"), other).unwrap();
-        assert_eq!(store.library().len(), 2);
+        assert_eq!(store.library().len(), 3);
         store.migrate_library();
         assert!(store.library().iter().any(|r| r.id == "custom"));
         assert_eq!(store.load_roadmap().id, "custom");
@@ -682,7 +767,7 @@ mod tests {
         let st = State::fresh(&rm);
         let mut dsa = DsaState::new(d(2026, 11, 28));
         dsa.toggle_manual("two-sum", d(2026, 11, 29));
-        let backup = make_backup(&rm, &st, &dsa);
+        let backup = make_backup(&rm, &st, &dsa, None);
         match parse_import(&backup).unwrap() {
             Imported::Backup(b) => assert_eq!(b.dsa, Some(dsa.clone())),
             _ => panic!("expected backup"),
@@ -711,7 +796,7 @@ mod tests {
         let mut st = store.load_state(&rm);
         st.settings.github_user = "octocat".into();
 
-        let backup = make_backup(&rm, &st, &dsa);
+        let backup = make_backup(&rm, &st, &dsa, None);
         assert!(backup.contains("sample-user"), "the account name is fine, it is public");
         for needle in [secret, csrf, "LEETCODE_SESSION", "csrftoken", "leetcode_session"] {
             assert!(!backup.contains(needle), "backup must not contain {needle}");
@@ -751,5 +836,106 @@ mod tests {
         assert!(store.load_dsa(d(2026, 12, 21)).solved.is_empty());
         assert!(store.dir().join("dsa.corrupt.json").exists());
         let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    const MINOR: &str = "servers-devops-minor";
+
+    #[test]
+    fn a_minor_runs_next_to_the_major_and_survives_major_switches() {
+        let free = Roadmap::default_roadmap();
+        let store = Storage::new(temp_dir("minor"));
+        assert!(store.load_minor().is_none());
+        let mut major = store.load_state(&free);
+        major.start = Some(d(2026, 11, 30));
+        store.save_state(&major).unwrap();
+
+        // Tuesday: the minor starts this week.
+        let (rm, mut minor) = store.set_minor(None, MINOR, d(2026, 12, 1)).unwrap();
+        assert!(rm.is_minor());
+        assert_eq!(minor.start, Some(d(2026, 11, 30)));
+        minor.topics.insert("w1.g0.i0".into(), d(2026, 12, 1));
+        store.save_minor_state(&minor).unwrap();
+        let (back_rm, back) = store.load_minor().unwrap();
+        assert_eq!(back_rm.id, MINOR);
+        assert_eq!(back, minor);
+
+        // Switching the major leaves the minor alone, unpaused.
+        let (rm2, _) = store.switch_to(&major, "summer-internship-2027", d(2026, 12, 9)).unwrap();
+        assert_eq!(rm2.id, "summer-internship-2027");
+        let (_, still) = store.load_minor().unwrap();
+        assert_eq!(still, minor);
+        assert_eq!(still.paused_since, None);
+        assert_eq!(store.load_roadmap().id, "summer-internship-2027");
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn majors_and_minors_keep_to_their_own_slot() {
+        let free = Roadmap::default_roadmap();
+        let store = Storage::new(temp_dir("kinds"));
+        let st = store.load_state(&free);
+        assert!(store.switch_to(&st, MINOR, d(2026, 12, 1)).is_err());
+        assert!(store.switch_roadmap(&st, crate::roadmap::DEVOPS_ROADMAP, d(2026, 12, 1)).is_err());
+        assert!(store.set_minor(None, "summer-internship-2027", d(2026, 12, 1)).is_err());
+        assert!(store.load_minor().is_none());
+        assert_eq!(store.load_roadmap().id, free.id);
+        // A minor saved as the major (by hand, say) is not loaded as one.
+        std::fs::write(store.dir().join("roadmap.json"), crate::roadmap::DEVOPS_ROADMAP).unwrap();
+        assert_eq!(store.load_roadmap().id, free.id);
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn a_replaced_or_stopped_minor_pauses_and_resumes_on_the_same_week() {
+        let store = Storage::new(temp_dir("minor-pause"));
+        // Thursday: the minor starts next Monday.
+        let (_, minor) = store.set_minor(None, MINOR, d(2026, 12, 3)).unwrap();
+        assert_eq!(minor.start, Some(d(2026, 12, 7)));
+
+        // An imported minor takes its place; the built-in one pauses.
+        let other = r#"{"id":"other-minor","kind":"minor","title":"Other","months":[{"weeks":[{"n":1},{"n":2}]}]}"#;
+        let (rm, other_st) = store.start_minor(Some(&minor), other, d(2026, 12, 16)).unwrap();
+        assert_eq!(rm.id, "other-minor");
+        assert_eq!(store.archived_state(MINOR).unwrap().paused_since, Some(1));
+        assert!(store.library().iter().any(|r| r.id == "other-minor"));
+
+        // Stopping keeps the progress for later.
+        store.stop_minor(&other_st, d(2026, 12, 16)).unwrap();
+        assert!(store.load_minor().is_none());
+        assert!(store.archived_state("other-minor").is_some());
+
+        // Three weeks after it was put aside, the built-in one carries on at week 2.
+        let (rm, back) = store.set_minor(None, MINOR, d(2027, 1, 6)).unwrap();
+        assert_eq!(back.start, Some(d(2026, 12, 7)));
+        assert_eq!(back.paused_since, None);
+        assert_eq!(back.off_weeks.keys().copied().collect::<Vec<_>>(), vec![1, 2, 3]);
+        assert_eq!(crate::plan::Plan::new(&rm, &back, d(2027, 1, 6)).focus_week().unwrap().week.n, 2);
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn backups_carry_the_minor_and_older_ones_still_import() {
+        let rm = Roadmap::default_roadmap();
+        let st = State::fresh(&rm);
+        let minor_rm = Roadmap::parse(crate::roadmap::DEVOPS_ROADMAP).unwrap();
+        let mut minor_st = State::fresh(&minor_rm);
+        minor_st.notes.insert(1, "ssh -i".into());
+        let dsa = DsaState::new(d(2026, 11, 28));
+        let backup = make_backup(&rm, &st, &dsa, Some((&minor_rm, &minor_st)));
+        match parse_import(&backup).unwrap() {
+            Imported::Backup(b) => {
+                let minor = b.minor.unwrap();
+                assert_eq!(minor.roadmap.id, MINOR);
+                assert_eq!(minor.state, minor_st);
+            }
+            _ => panic!("expected backup"),
+        }
+        // No minor running: the key is left out, as in older backups.
+        let plain = make_backup(&rm, &st, &dsa, None);
+        assert!(!plain.contains("\"minor\""));
+        assert!(matches!(parse_import(&plain).unwrap(), Imported::Backup(b) if b.minor.is_none()));
+        // A minor in the major's place is refused.
+        let wrong = make_backup(&minor_rm, &minor_st, &dsa, None);
+        assert!(parse_import(&wrong).is_err());
     }
 }

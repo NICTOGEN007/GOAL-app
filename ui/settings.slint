@@ -59,12 +59,14 @@ component Row {
     }
 }
 
-// One roadmap in the list: tap a roadmap that is not active to switch to it.
+// One roadmap in the list: tap a roadmap that is not active to switch to it,
+// and the running minor to stop it.
 component RoadmapItem {
     in property <RoadmapRow> r;
+    property <color> tone: r.minor ? Theme.grape : Theme.accent;
     callback tapped();
     min-height: lay.preferred-height + 24px;
-    if r.status != 1: Tap {
+    if r.status != 1 || r.minor: Tap {
         radius: 16px;
         clicked => {
             root.tapped();
@@ -99,7 +101,7 @@ component RoadmapItem {
                 horizontal-stretch: 0;
                 Chip {
                     text: r.chip;
-                    tone: r.status == 1 ? Theme.accent : r.status == 2 ? Theme.warn : Theme.text-3;
+                    tone: r.status == 1 ? root.tone : r.status == 2 ? Theme.warn : Theme.text-3;
                     selected: r.status == 1;
                 }
             }
@@ -112,7 +114,7 @@ component RoadmapItem {
                 Bar {
                     value: r.progress;
                     height: 6px;
-                    fill: r.status == 1 ? Theme.accent : Theme.text-3;
+                    fill: r.status == 1 ? root.tone : Theme.text-3;
                 }
             }
 
@@ -196,7 +198,7 @@ export component SettingsPage inherits Rectangle {
                         padding-top: 16px;
                         padding-bottom: 8px;
                         Label {
-                            text: "ROADMAPS";
+                            text: "MAJOR ROADMAPS";
                         }
 
                         for r[i] in Store.roadmaps: RoadmapItem {
@@ -209,10 +211,35 @@ export component SettingsPage inherits Rectangle {
                             padding-top: 2px;
                             padding-bottom: 8px;
                             Text {
-                                text: "Tap one to switch. The one you leave pauses and carries on where it stopped. Import a file under Data to add more.";
+                                text: "One runs at a time. Tap one to switch: the one you leave pauses and carries on where it stopped. Import a file under Data to add more.";
                                 font-size: 12.5px;
                                 color: Theme.text-3;
                                 wrap: word-wrap;
+                            }
+                        }
+
+                        if Store.minor-roadmaps.length > 0: VerticalLayout {
+                            padding-top: 10px;
+                            Label {
+                                text: "MINOR ROADMAPS";
+                                color: Theme.grape;
+                            }
+
+                            for r[i] in Store.minor-roadmaps: RoadmapItem {
+                                r: r;
+                                tapped => {
+                                    Store.switch-roadmap(r.id);
+                                }
+                            }
+                            VerticalLayout {
+                                padding-top: 2px;
+                                padding-bottom: 8px;
+                                Text {
+                                    text: "A smaller roadmap that runs next to your major one, a few hours a week. Neither pauses the other. Tap one to run it, or the running one to stop it.";
+                                    font-size: 12.5px;
+                                    color: Theme.text-3;
+                                    wrap: word-wrap;
+                                }
                             }
                         }
                     }

@@ -1,8 +1,10 @@
 # Roadmap Tracker
 
-An Android app for following a week-by-week learning roadmap. It ships with two
-roadmaps built in and can load others from a JSON file. You can switch between
-them in Settings; the one you leave pauses and carries on where it stopped.
+An Android app for following a week-by-week learning roadmap. It ships with
+three roadmaps built in and can load others from a JSON file. You follow one
+**major** roadmap and can run one smaller **minor** roadmap next to it. You can
+switch either in Settings; the one you leave pauses and carries on where it
+stopped.
 
 The UI and all logic are Rust ([Slint](https://slint.dev) for the interface,
 drawn on the GPU, no webview). A small Java layer provides what Android only
@@ -35,6 +37,9 @@ roadmap) and Progress**.
 - **Exam mode** pauses the plan and moves every later week back.
 - **Roadmaps**: Settings lists every roadmap with its progress. Tap one to
   switch to it.
+- **Minor roadmap**: a smaller roadmap, a few hours a week, runs next to the
+  major one. It gets a card on Today, a toggle on the Roadmap tab and a section
+  on Progress. See [Major and minor roadmaps](#major-and-minor-roadmaps).
 - **Falling behind**: the app offers to defer Week 8 or add a catch-up week.
   It never offers to skip Weeks 5–7 or 12.
 - **Weekly streak**: a week counts when something was pushed. Rest days and
@@ -156,6 +161,7 @@ solves, week goals) and the LeetCode sync against recorded replies.
 | --- | --- |
 | `assets/roadmap.json` | AI Freelancing Roadmap, Months 1–3: 12 weeks to a first paid AI-integration client. The default. |
 | `assets/internship-2027.json` | Summer Internship 2027, Dec 2026 – May 2027: 20 weeks of DSA in Python, two deployed projects and 100 applications. Its tracker tab is **Applications**. Weeks carry a DSA goal. |
+| `assets/devops-minor.json` | Servers & DevOps, a **minor** roadmap: 7 weeks at 4–6 hours a week, from Linux and networking through Docker, Compose and Redis to a Flask + Redis app on your own VPS, deployed from GitHub by Dokploy with a domain and HTTPS. |
 
 ## The look
 
@@ -247,17 +253,42 @@ imported, each with its progress and a chip saying **Active**, **Paused · since
 - Imported roadmaps are saved in a `roadmaps` folder, so they stay in the list
   after you switch away. Built-in roadmaps always come from the app itself.
 
+## Major and minor roadmaps
+
+Every roadmap is a **major** one (the default) or a **minor** one (`"kind": "minor"`
+in its JSON). One major roadmap runs at a time, and one minor roadmap can run
+next to it. Neither pauses the other.
+
+- Settings lists **Major roadmaps** and **Minor roadmaps** apart. Tap a minor
+  one to run it: Week 1 starts this week, or next week from Thursday on. Tap
+  the running one to stop it. A minor you stop or replace pauses and resumes
+  on the same week, like a major one.
+- **Today** shows a card for the minor: its week, progress, what its routine
+  asks for today, the next three topics to tick, and its own focus timer. One
+  timer runs at a time; starting one stops the other and logs its time.
+- The **Roadmap** tab gets a toggle between the major and the minor roadmap.
+  The minor's weeks open on the same week pages.
+- **Progress** shows the minor's overall progress, hours, shipped weeks and
+  hours this week against its budget.
+- **Exam mode** pauses both. The DSA log, the tracker tab, reminders and the
+  GitHub username belong to the major roadmap. The daily reminder adds a line
+  for the minor on days its routine has something planned.
+- A backup holds the minor and its progress too. Backups from before 0.4.0
+  have none and leave the running minor alone.
+
 ## Loading another roadmap
 
 Settings, Import a file accepts a roadmap JSON as well as a backup. The roadmap
-is added to the list and opened.
+is added to the list and opened. A roadmap with `"kind": "minor"` runs as your
+minor roadmap instead.
 
-`assets/roadmap.json` and `assets/internship-2027.json` are the references. The shape, with only `id`, `title` and
+`assets/roadmap.json`, `assets/internship-2027.json` and `assets/devops-minor.json` are the references. The shape, with only `id`, `title` and
 at least one week required:
 
 ```json
 {
   "id": "my-roadmap",
+  "kind": "major",
   "title": "My roadmap",
   "subtitle": "Spring term",
   "overview": "One sentence about the goal.",

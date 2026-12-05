@@ -62,6 +62,8 @@ struct Models {
     profiles: Rc<VecModel<CheckRow>>,
     courses: Rc<VecModel<CourseRow>>,
     roadmaps: Rc<VecModel<RoadmapRow>>,
+    minor_roadmaps: Rc<VecModel<RoadmapRow>>,
+    minor_topics: Rc<VecModel<TopicRow>>,
     dsa_sheets: Rc<VecModel<DsaSheetChip>>,
     dsa_rows: Rc<VecModel<DsaRow>>,
     dsa_heat: Rc<VecModel<HeatCell>>,
@@ -87,8 +89,15 @@ pub struct App {
     ui: slint::Weak<AppWindow>,
     platform: Platform,
     storage: Storage,
+    /// The major roadmap and its progress.
     rm: Roadmap,
     st: State,
+    /// The minor roadmap running next to it, with its progress.
+    minor: Option<(Roadmap, State)>,
+    /// The Roadmap tab shows the minor.
+    show_minor: bool,
+    /// The open week page belongs to the minor.
+    detail_minor: bool,
     models: Models,
     detail_week: u32,
     hits: Vec<RepoPush>,
@@ -98,6 +107,8 @@ pub struct App {
     pending_import: Option<Imported>,
     /// Id of the roadmap waiting for the switch confirmation.
     pending_switch: Option<String>,
+    /// Id of the minor roadmap waiting for the confirmation to run it.
+    pending_minor: Option<String>,
     awaiting_import_until: i64,
     /// The DSA log, shared by every roadmap.
     dsa: DsaState,
@@ -121,6 +132,7 @@ impl App {
         storage.migrate_library();
         let rm = storage.load_roadmap();
         let st = storage.load_state(&rm);
+        let minor = storage.load_minor();
         // The first time the log is created fixes the fresh-start date.
         let dsa_is_new = !storage.has_dsa();
         let dsa = storage.load_dsa(platform::today());
@@ -134,6 +146,9 @@ impl App {
             storage,
             rm,
             st,
+            minor,
+            show_minor: false,
+            detail_minor: false,
             models: Models::default(),
             detail_week: 0,
             hits: Vec::new(),
@@ -142,6 +157,7 @@ impl App {
             last_github_check: 0,
             pending_import: None,
             pending_switch: None,
+            pending_minor: None,
             awaiting_import_until: 0,
             dsa,
             lc_logged_in,
@@ -176,6 +192,8 @@ impl App {
         store.set_profiles(m.profiles.clone().into());
         store.set_courses(m.courses.clone().into());
         store.set_roadmaps(m.roadmaps.clone().into());
+        store.set_minor_roadmaps(m.minor_roadmaps.clone().into());
+        store.set_minor_topics(m.minor_topics.clone().into());
         store.set_dsa_sheets(m.dsa_sheets.clone().into());
         store.set_dsa_rows(m.dsa_rows.clone().into());
         store.set_dsa_heat(m.dsa_heat.clone().into());
@@ -187,20 +205,34 @@ impl App {
         let store = ui.global::<Store>();
         let today = platform::today();
         self.last_day = today;
+        if self.minor.is_none() {
+            self.show_minor = false;
+            self.detail_minor = false;
+        }
         let plan = Plan::new(&self.rm, &self.st, today);
+        // The Roadmap tab and the week page can show the minor instead.
+        let (view_rm, view_st) = self.track(self.show_minor);
+        let view = Plan::new(view_rm, view_st, today);
+        let (detail_rm, detail_st) = self.track(self.detail_minor);
+        let detail = Plan::new(detail_rm, detail_st, today);
+        let minor = self.minor.as_ref().map(|(rm, st)| Plan::new(rm, st, today));
         let dsa = DsaView::new(&self.dsa, Catalog::bundled());
         let m = &self.models;
 
         store.set_onboarded(self.st.start.is_some());
-        store.set_roadmap_title(self.rm.title.as_str().into());
-        store.set_roadmap_subtitle(self.rm.subtitle.to_uppercase().into());
+        store.set_major_title(self.rm.title.as_str().into());
+        store.set_has_minor(minor.is_some());
+        store.set_show_minor(self.show_minor);
+        store.set_roadmap_title(view_rm.title.as_str().into());
+        store.set_roadmap_subtitle(view_rm.subtitle.to_uppercase().into());
+        store.set_major_subtitle(self.rm.subtitle.to_uppercase().into());
         store.set_overview(self.rm.overview.as_str().into());
         store.set_rule(self.rm.rule.as_str().into());
         store.set_outcomes(strings(&self.rm.outcomes));
         store.set_start_options(ModelRc::new(VecModel::from(vm::start_options(today))));
         // From Thursday on, most of the week's learning days are gone.
         store.set_start_default(if chrono::Datelike::weekday(&today).num_days_from_monday() >= 3 { 1 } else { 0 });
-        store.set_stage_labels(strings(&self.rm.project_stages));
+        store.set_stage_labels(strings(&view_rm.project_stages));
         store.set_channels(strings(&self.rm.outreach.channels));
         store.set_statuses(strings(self.rm.outreach.status_names()));
         store.set_tracker_label(self.rm.outreach.tab.as_str().into());
@@ -209,19 +241,21 @@ impl App {
         store.set_today(vm::today(&plan, &self.hits, &dsa));
         sync(&m.today_topics, vm::today_topics(&plan));
         sync(&m.days, vm::days(&plan));
-        sync(&m.weeks, vm::weeks(&plan, &dsa));
-        store.set_roadmap_summary(vm::roadmap_summary(&plan).into());
+        sync(&m.weeks, vm::weeks(&view, &dsa));
+        store.set_roadmap_summary(vm::roadmap_summary(&view).into());
+        store.set_minor_card(minor.as_ref().map(vm::minor_card).unwrap_or_default());
+        sync(&m.minor_topics, minor.as_ref().map(vm::minor_topics).unwrap_or_default());
 
         if self.detail_week != 0 {
-            store.set_detail(vm::detail(&plan, self.detail_week, &dsa));
-            sync(&m.detail_topics, vm::detail_topics(&plan, self.detail_week));
-            sync(&m.detail_links, vm::detail_links(&plan, self.detail_week));
-            sync(&m.repo_hits, vm::repo_hits(&plan, &self.hits, self.detail_week));
+            store.set_detail(vm::detail(&detail, self.detail_week, &dsa));
+            sync(&m.detail_topics, vm::detail_topics(&detail, self.detail_week));
+            sync(&m.detail_links, vm::detail_links(&detail, self.detail_week));
+            sync(&m.repo_hits, vm::repo_hits(&detail, &self.hits, self.detail_week));
         }
         store.set_github_state(self.github_state);
         store.set_github_message(self.github_message.as_str().into());
 
-        sync(&m.projects, vm::projects(&plan));
+        sync(&m.projects, vm::projects(&view));
         sync(&m.ship_dots, vm::ship_dots(&plan));
         sync(&m.outreach, vm::outreach(&self.st, today));
         store.set_outreach_vm(vm::outreach_vm(&plan));
@@ -234,20 +268,29 @@ impl App {
         store.set_stats(vm::stats(&plan));
         store.set_settings(vm::settings(&plan, self.platform.is_native()));
         let library = self.storage.library();
-        sync(&m.roadmaps, vm::roadmap_rows(&library, &self.rm, &self.st, |id| self.storage.archived_state(id), today));
+        let running_minor = self.minor.as_ref().map(|(rm, st)| (rm, st));
+        let (minors, majors): (Vec<_>, Vec<_>) =
+            vm::roadmap_rows(&library, (&self.rm, &self.st), running_minor, |id| self.storage.archived_state(id), today).into_iter().partition(|r| r.minor);
+        sync(&m.roadmaps, majors);
+        sync(&m.minor_roadmaps, minors);
         let conn = vm_dsa::Connection { has_session: self.lc_logged_in, syncing: self.lc_syncing, now: platform::now_secs() };
         store.set_dsa(vm_dsa::dsa_vm(&dsa, &plan, &conn));
         sync(&m.dsa_sheets, vm_dsa::sheet_chips(&dsa));
         sync(&m.dsa_rows, vm_dsa::rows(&dsa));
         sync(&m.dsa_heat, vm_dsa::heat(&dsa, today, 16));
         store.set_timer_running(self.st.timer_started.is_some());
+        store.set_minor_timer_running(self.minor.as_ref().is_some_and(|(_, st)| st.timer_started.is_some()));
         self.update_timer_text();
         self.update_ticker();
     }
 
     /// Saves state and refreshes the UI and the reminder/widget schedule.
     fn commit(&mut self) {
-        if let Err(e) = self.storage.save_state(&self.st) {
+        let saved = self.storage.save_state(&self.st).and_then(|()| match &self.minor {
+            Some((_, st)) => self.storage.save_minor_state(st),
+            None => Ok(()),
+        });
+        if let Err(e) = saved {
             self.toast(&format!("Could not save: {e}"));
         }
         self.refresh();
@@ -263,7 +306,8 @@ impl App {
     }
 
     fn write_schedule(&mut self) {
-        let schedule = vm::schedule_json(&self.rm, &self.st, platform::today());
+        let minor = self.minor.as_ref().map(|(rm, st)| (rm, st));
+        let schedule = vm::schedule_json(&self.rm, &self.st, minor, platform::today());
         if schedule != self.last_schedule {
             if self.storage.write_file("schedule.json", &schedule).is_ok() {
                 self.platform.sync_schedule();
@@ -305,27 +349,52 @@ impl App {
         Plan::new(&self.rm, &self.st, platform::today())
     }
 
+    /// The minor roadmap and its progress when `minor` is true and one is
+    /// running, otherwise the major one.
+    fn track(&self, minor: bool) -> (&Roadmap, &State) {
+        match &self.minor {
+            Some((rm, st)) if minor => (rm, st),
+            _ => (&self.rm, &self.st),
+        }
+    }
+
+    fn track_mut(&mut self, minor: bool) -> (&Roadmap, &mut State) {
+        match &mut self.minor {
+            Some((rm, st)) if minor => (rm, st),
+            _ => (&self.rm, &mut self.st),
+        }
+    }
+
+    fn track_plan(&self, minor: bool) -> Plan<'_> {
+        let (rm, st) = self.track(minor);
+        Plan::new(rm, st, platform::today())
+    }
+
     // ---- timer ----
 
-    fn timer_elapsed(&self) -> i64 {
-        self.st.timer_started.map(|t| (platform::now_secs() - t).max(0)).unwrap_or(0)
+    fn timer_text(st: &State) -> String {
+        let secs = st.timer_started.map(|t| (platform::now_secs() - t).max(0)).unwrap_or(0);
+        if secs >= 3600 {
+            format!("{}:{:02}:{:02}", secs / 3600, (secs / 60) % 60, secs % 60)
+        } else {
+            format!("{:02}:{:02}", secs / 60, secs % 60)
+        }
     }
 
     fn update_timer_text(&self) {
         let Some(ui) = self.ui.upgrade() else { return };
-        let secs = self.timer_elapsed();
-        let text = if secs >= 3600 {
-            format!("{}:{:02}:{:02}", secs / 3600, (secs / 60) % 60, secs % 60)
-        } else {
-            format!("{:02}:{:02}", secs / 60, secs % 60)
-        };
-        ui.global::<Store>().set_timer_text(text.into());
+        let store = ui.global::<Store>();
+        store.set_timer_text(Self::timer_text(&self.st).into());
+        if let Some((_, st)) = &self.minor {
+            store.set_minor_timer_text(Self::timer_text(st).into());
+        }
     }
 
     /// The one-second tick only runs while something needs it.
     fn update_ticker(&mut self) {
         let now = platform::now_secs();
-        let needed = self.st.timer_started.is_some() || self.awaiting_import_until > now || self.awaiting_login_until > now;
+        let timing = self.st.timer_started.is_some() || self.minor.as_ref().is_some_and(|(_, st)| st.timer_started.is_some());
+        let needed = timing || self.awaiting_import_until > now || self.awaiting_login_until > now;
         if needed && !self.ticker.running() {
             self.ticker.start(slint::TimerMode::Repeated, std::time::Duration::from_secs(1), || with_app(|app| app.tick()));
         } else if !needed && self.ticker.running() {
@@ -348,30 +417,52 @@ impl App {
         self.update_ticker();
     }
 
-    fn toggle_timer(&mut self) {
-        match self.st.timer_started.take() {
-            Some(started) => {
-                // A forgotten timer is capped rather than logging a whole day.
-                let secs = (platform::now_secs() - started).clamp(0, 6 * 3600);
-                let minutes = ((secs + 30) / 60) as u32;
-                if minutes > 0 {
-                    self.st.add_minutes(platform::today(), minutes);
-                    self.toast(&format!("Logged {}", vm::fmt_minutes(minutes)));
-                } else {
-                    self.toast("Under a minute, nothing logged");
+    /// Stops a running focus timer and logs its time on its own roadmap.
+    /// Returns what to tell the user, or nothing if it was not running.
+    fn stop_timer(&mut self, minor: bool) -> Option<String> {
+        if minor && self.minor.is_none() {
+            return None;
+        }
+        let (_, st) = self.track_mut(minor);
+        let started = st.timer_started.take()?;
+        // A forgotten timer is capped rather than logging a whole day.
+        let secs = (platform::now_secs() - started).clamp(0, 6 * 3600);
+        let minutes = ((secs + 30) / 60) as u32;
+        if minutes > 0 {
+            st.add_minutes(platform::today(), minutes);
+            Some(format!("Logged {}", vm::fmt_minutes(minutes)))
+        } else {
+            Some("Under a minute, nothing logged".to_string())
+        }
+    }
+
+    /// Starts or stops the focus timer of the major (or the minor) roadmap.
+    /// One runs at a time: starting one stops the other and logs its time.
+    fn toggle_timer(&mut self, minor: bool) {
+        if minor && self.minor.is_none() {
+            return;
+        }
+        match self.stop_timer(minor) {
+            Some(message) => self.toast(&message),
+            None => {
+                if let Some(message) = self.stop_timer(!minor) {
+                    self.toast(&message);
                 }
+                self.track_mut(minor).1.timer_started = Some(platform::now_secs());
             }
-            None => self.st.timer_started = Some(platform::now_secs()),
         }
         self.commit();
     }
 
     // ---- week content ----
 
-    fn open_week(&mut self, n: u32) {
-        if self.rm.week(n).is_none() {
+    /// Opens a week page of the major roadmap, or of the minor one.
+    fn open_week(&mut self, minor: bool, n: u32) {
+        let minor = minor && self.minor.is_some();
+        if self.track(minor).0.week(n).is_none() {
             return;
         }
+        self.detail_minor = minor;
         self.detail_week = n;
         if self.github_state != 1 {
             self.github_state = 0;
@@ -386,51 +477,51 @@ impl App {
     }
 
     /// Runs a change to one week and celebrates if it completed the week.
-    fn change_week(&mut self, n: u32, change: impl FnOnce(&mut State)) {
-        let was_complete = self.plan().week_complete(n);
-        change(&mut self.st);
-        let now_complete = self.plan().week_complete(n);
+    fn change_week(&mut self, minor: bool, n: u32, change: impl FnOnce(&mut State)) {
+        let was_complete = self.track_plan(minor).week_complete(n);
+        change(self.track_mut(minor).1);
+        let now_complete = self.track_plan(minor).week_complete(n);
         if now_complete && !was_complete {
             self.celebrate(&format!("Week {n} complete"), "Every topic ticked, built and pushed.");
         }
         self.commit();
     }
 
-    fn toggle_topic(&mut self, key: &str) {
+    fn toggle_topic(&mut self, minor: bool, key: &str) {
         let Some(n) = key.strip_prefix('w').and_then(|k| k.split('.').next()).and_then(|k| k.parse::<u32>().ok()) else { return };
         let today = platform::today();
         let key = key.to_string();
-        self.change_week(n, |st| {
+        self.change_week(minor, n, |st| {
             if st.topics.remove(&key).is_none() {
                 st.topics.insert(key, today);
             }
         });
     }
 
-    fn toggle_build(&mut self, n: u32) {
+    fn toggle_build(&mut self, minor: bool, n: u32) {
         let today = platform::today();
-        self.change_week(n, |st| {
+        self.change_week(minor, n, |st| {
             if st.builds.remove(&n).is_none() {
                 st.builds.insert(n, today);
             }
         });
     }
 
-    fn set_ship(&mut self, n: u32, url: &str) {
+    fn set_ship(&mut self, minor: bool, n: u32, url: &str) {
         let mut url = url.trim().to_string();
         if url.is_empty() {
-            self.st.ships.remove(&n);
+            self.track_mut(minor).1.ships.remove(&n);
             self.commit();
             return;
         }
         if !url.starts_with("http://") && !url.starts_with("https://") {
             url = format!("https://{url}");
         }
-        let was_shipped = self.plan().is_shipped(n);
-        let was_complete = self.plan().week_complete(n);
-        self.st.ships.insert(n, Ship { url, date: Some(platform::today()) });
+        let was_shipped = self.track_plan(minor).is_shipped(n);
+        let was_complete = self.track_plan(minor).week_complete(n);
+        self.track_mut(minor).1.ships.insert(n, Ship { url, date: Some(platform::today()) });
         if !was_shipped {
-            let plan = self.plan();
+            let plan = self.track_plan(minor);
             let streak = plan.streak();
             let title = if plan.week_complete(n) && !was_complete { format!("Week {n} complete") } else { format!("Week {n} pushed") };
             let text = if streak > 1 { format!("{streak} weeks in a row.") } else { "The week ends with something on GitHub.".to_string() };
@@ -440,40 +531,54 @@ impl App {
         self.commit();
     }
 
-    fn set_note(&mut self, n: u32, text: &str) {
+    fn set_note(&mut self, minor: bool, n: u32, text: &str) {
         let text = text.trim();
+        let (_, st) = self.track_mut(minor);
         if text.is_empty() {
-            self.st.notes.remove(&n);
+            st.notes.remove(&n);
         } else {
-            self.st.notes.insert(n, text.to_string());
+            st.notes.insert(n, text.to_string());
         }
         self.commit();
     }
 
-    fn defer_week(&mut self, n: u32) {
-        if plan::defer_week(&self.rm, &mut self.st, n) {
+    fn defer_week(&mut self, minor: bool, n: u32) {
+        let (rm, st) = self.track_mut(minor);
+        if plan::defer_week(rm, st, n) {
             self.toast(&format!("Week {n} moved to the end"));
         }
         self.commit();
     }
 
-    fn undefer_week(&mut self, n: u32) {
-        plan::undefer_week(&mut self.st, n);
+    fn undefer_week(&mut self, minor: bool, n: u32) {
+        plan::undefer_week(self.track_mut(minor).1, n);
         self.toast(&format!("Week {n} is back in order"));
         self.commit();
     }
 
     // ---- projects ----
 
+    /// Ticks a project step on the roadmap the Roadmap tab shows.
     fn toggle_stage(&mut self, id: &str, stage: usize) {
-        let before = vm::projects_finished(&self.rm, &self.st);
-        self.st.toggle_stage(id, stage, self.rm.project_stages.len());
-        let after = vm::projects_finished(&self.rm, &self.st);
+        let minor = self.show_minor;
+        let (rm, st) = self.track(minor);
+        let before = vm::projects_finished(rm, st);
+        let (rm, st) = self.track_mut(minor);
+        st.toggle_stage(id, stage, rm.project_stages.len());
+        let (rm, st) = self.track(minor);
+        let after = vm::projects_finished(rm, st);
         if after > before {
-            let title = self.rm.projects.iter().find(|p| p.id == id).map(|p| p.title.clone()).unwrap_or_default();
-            self.celebrate("Project finished", &format!("{title}: {after} of {} done.", self.rm.projects.len()));
+            let title = rm.projects.iter().find(|p| p.id == id).map(|p| p.title.clone()).unwrap_or_default();
+            let text = format!("{title}: {after} of {} done.", rm.projects.len());
+            self.celebrate("Project finished", &text);
         }
         self.commit();
+    }
+
+    /// The Roadmap tab switches between the major and the minor roadmap.
+    fn set_side(&mut self, minor: bool) {
+        self.show_minor = minor && self.minor.is_some();
+        self.refresh();
     }
 
     // ---- outreach ----
@@ -616,8 +721,13 @@ impl App {
         }
     }
 
+    /// Exam mode pauses the minor roadmap too.
     fn set_exam_mode(&mut self, on: bool) {
-        plan::set_exam_mode(&self.rm, &mut self.st, platform::today(), on);
+        let today = platform::today();
+        plan::set_exam_mode(&self.rm, &mut self.st, today, on);
+        if let Some((rm, st)) = &mut self.minor {
+            plan::set_exam_mode(rm, st, today, on);
+        }
         self.toast(if on { "Exam mode on. The plan is paused." } else { "Welcome back. The plan resumes this week." });
         self.commit();
     }
@@ -915,7 +1025,8 @@ impl App {
 
     fn export_backup(&mut self) {
         let name = format!("roadmap-backup-{}.json", platform::today().format("%Y-%m-%d"));
-        match self.storage.write_file(&name, &state::make_backup(&self.rm, &self.st, &self.dsa)) {
+        let minor = self.minor.as_ref().map(|(rm, st)| (rm, st));
+        match self.storage.write_file(&name, &state::make_backup(&self.rm, &self.st, &self.dsa, minor)) {
             Ok(path) => {
                 if let Some(message) = self.platform.export_file(&path, &name) {
                     self.toast(&message);
@@ -952,32 +1063,115 @@ impl App {
             Ok(Imported::Backup(backup)) => {
                 let title = backup.roadmap.title.clone();
                 let with_dsa = if backup.dsa.is_some() { " and the DSA log" } else { "" };
+                let with_minor = match &backup.minor {
+                    Some(minor) => format!(" It also runs \"{}\" as your minor roadmap.", minor.roadmap.title),
+                    None => String::new(),
+                };
                 self.pending_import = Some(Imported::Backup(backup));
                 nav.invoke_confirm(
                     1,
                     "Restore this backup?".into(),
-                    format!("It replaces the current progress{with_dsa} with the backup of \"{title}\".").into(),
+                    format!("It replaces the current progress{with_dsa} with the backup of \"{title}\".{with_minor}").into(),
                     "Restore".into(),
                 );
             }
             Ok(Imported::Roadmap(json)) => {
-                let title = Roadmap::parse(&json).map(|r| r.title).unwrap_or_default();
+                let Ok(rm) = Roadmap::parse(&json) else { return };
+                let text = if !rm.is_minor() {
+                    "The current roadmap pauses and carries on where it stopped if you come back to it.".to_string()
+                } else if let Some((current, _)) = &self.minor {
+                    format!("It is a minor roadmap and runs next to your major one. \"{}\" pauses until you come back to it.", current.title)
+                } else {
+                    "It is a minor roadmap and runs next to your major one, which carries on as it is.".to_string()
+                };
                 self.pending_import = Some(Imported::Roadmap(json));
-                nav.invoke_confirm(
-                    2,
-                    format!("Load \"{title}\"?").into(),
-                    "The current roadmap pauses and carries on where it stopped if you come back to it.".into(),
-                    "Load".into(),
-                );
+                nav.invoke_confirm(2, format!("Load \"{}\"?", rm.title).into(), text.into(), "Load".into());
             }
             Err(message) => self.toast(&message),
         }
     }
 
     /// Loads a roadmap definition (and, for a backup, its progress), setting the current one aside.
+    /// A minor roadmap takes the minor's place and leaves the major one alone.
     fn switch_roadmap(&mut self, json: &str, restored: Option<State>) {
+        if Roadmap::parse(json).is_ok_and(|rm| rm.is_minor()) {
+            let current = self.minor.as_ref().map(|(_, st)| st);
+            let result = self.storage.start_minor(current, json, platform::today());
+            return self.finish_minor(result, restored);
+        }
         let result = self.storage.switch_roadmap(&self.st, json, platform::today());
         self.finish_switch(result, restored);
+    }
+
+    fn finish_minor(&mut self, result: Result<(Roadmap, State), String>, restored: Option<State>) {
+        match result {
+            Ok((rm, st)) => {
+                let title = rm.title.clone();
+                self.minor = Some((rm, restored.unwrap_or(st)));
+                self.detail_week = 0;
+                self.toast(&format!("\"{title}\" runs as your minor roadmap"));
+                self.commit();
+            }
+            Err(message) => self.toast(&message),
+        }
+    }
+
+    /// Asks before running a minor roadmap (in place of the one running now).
+    fn ask_minor(&mut self, target: &Roadmap) {
+        let Some(ui) = self.ui.upgrade() else { return };
+        let today = platform::today();
+        let mut text = format!("It runs next to \"{}\", which carries on as it is.", self.rm.title);
+        if let Some((current, st)) = &self.minor {
+            match vm::resume_week(current, &st.paused(today), today).filter(|_| st.is_running(today)) {
+                Some(n) => text.push_str(&format!(" \"{}\" pauses at Week {n} and resumes there when you come back.", current.title)),
+                None => text.push_str(&format!(" Progress on \"{}\" is kept.", current.title)),
+            }
+        }
+        match self.storage.archived_state(&target.id).filter(|st| st.start.is_some()) {
+            Some(st) => {
+                if let Some(n) = vm::resume_week(target, &st, today) {
+                    text.push_str(&format!(" \"{}\" carries on at Week {n}.", target.title));
+                }
+            }
+            None => {
+                let start = plan::default_start(today);
+                let when = if start <= today { "this week".to_string() } else { format!("on Monday {}", vm::fmt_short(start)) };
+                text.push_str(&format!(" Week 1 starts {when}."));
+            }
+        }
+        self.pending_minor = Some(target.id.clone());
+        ui.global::<Nav>().invoke_confirm(5, format!("Run \"{}\" as your minor?", target.title).into(), text.into(), "Run it".into());
+    }
+
+    /// Asks before stopping the minor roadmap.
+    fn ask_stop_minor(&mut self) {
+        let Some((rm, st)) = &self.minor else { return };
+        let Some(ui) = self.ui.upgrade() else { return };
+        let today = platform::today();
+        let text = match vm::resume_week(rm, &st.paused(today), today).filter(|_| st.is_running(today)) {
+            Some(n) => format!("It pauses at Week {n} and resumes there if you run it again. Your major roadmap carries on as it is."),
+            None => "Its progress is kept. Your major roadmap carries on as it is.".to_string(),
+        };
+        ui.global::<Nav>().invoke_confirm(6, format!("Stop \"{}\"?", rm.title).into(), text.into(), "Stop".into());
+    }
+
+    fn stop_minor(&mut self) {
+        // A running timer keeps its time.
+        let _ = self.stop_timer(true);
+        let Some((rm, st)) = self.minor.take() else { return };
+        match self.storage.stop_minor(&st, platform::today()) {
+            Ok(()) => {
+                if self.detail_minor {
+                    self.detail_week = 0;
+                }
+                self.toast(&format!("\"{}\" stopped", rm.title));
+                self.commit();
+            }
+            Err(message) => {
+                self.minor = Some((rm, st));
+                self.toast(&message);
+            }
+        }
     }
 
     fn finish_switch(&mut self, result: Result<(Roadmap, State), String>, restored: Option<State>) {
@@ -1002,6 +1196,11 @@ impl App {
     /// Switches without asking, for the screenshot tour.
     #[cfg(not(target_os = "android"))]
     fn shot_switch(&mut self, id: &str) {
+        if self.storage.library().iter().any(|r| r.id == id && r.is_minor()) {
+            let current = self.minor.as_ref().map(|(_, st)| st);
+            let result = self.storage.set_minor(current, id, platform::today());
+            return self.finish_minor(result, None);
+        }
         let result = self.storage.switch_to(&self.st, id, platform::today());
         self.finish_switch(result, None);
     }
@@ -1012,6 +1211,12 @@ impl App {
             return;
         }
         let Some(target) = self.storage.library().into_iter().find(|r| r.id == id) else { return };
+        if target.is_minor() {
+            if self.minor.as_ref().is_some_and(|(rm, _)| rm.id == id) {
+                return self.ask_stop_minor();
+            }
+            return self.ask_minor(&target);
+        }
         let Some(ui) = self.ui.upgrade() else { return };
         let today = platform::today();
         let mut text = match vm::resume_week(&self.rm, &self.st.paused(today), today).filter(|_| self.st.is_running(today)) {
@@ -1048,6 +1253,10 @@ impl App {
                 let json = serde_json::to_string(&backup.roadmap).unwrap_or_default();
                 let backup = *backup;
                 self.switch_roadmap(&json, Some(backup.state));
+                if let Some(minor) = backup.minor {
+                    let json = serde_json::to_string(&minor.roadmap).unwrap_or_default();
+                    self.switch_roadmap(&json, Some(minor.state));
+                }
                 // The DSA log comes back too, but the account on this phone stays as it is.
                 if let Some(mut dsa) = backup.dsa {
                     dsa.leetcode = self.dsa.leetcode.clone();
@@ -1063,6 +1272,14 @@ impl App {
                     self.finish_switch(result, None);
                 }
             }
+            (5, _) => {
+                if let Some(id) = self.pending_minor.take() {
+                    let current = self.minor.as_ref().map(|(_, st)| st);
+                    let result = self.storage.set_minor(current, &id, platform::today());
+                    self.finish_minor(result, None);
+                }
+            }
+            (6, _) => self.stop_minor(),
             _ => {}
         }
     }
@@ -1083,13 +1300,21 @@ fn wire(ui: &AppWindow) {
     let store = ui.global::<Store>();
     store.on_choose_start(|i| with_app(|a| a.choose_start(i as i64)));
     store.on_shift_start(|w| with_app(|a| a.shift_start(w as i64)));
-    store.on_open_week(|n| with_app(|a| a.open_week(n.max(0) as u32)));
-    store.on_toggle_topic(|key| with_app(|a| a.toggle_topic(&key)));
-    store.on_toggle_build(|n| with_app(|a| a.toggle_build(n.max(0) as u32)));
-    store.on_set_ship(|n, url| with_app(|a| a.set_ship(n.max(0) as u32, &url)));
-    store.on_set_note(|n, text| with_app(|a| a.set_note(n.max(0) as u32, &text)));
-    store.on_defer_week(|n| with_app(|a| a.defer_week(n.max(0) as u32)));
-    store.on_undefer_week(|n| with_app(|a| a.undefer_week(n.max(0) as u32)));
+    // Today acts on the major roadmap, the minor card on the minor one, the
+    // Roadmap tab on the one it shows, and the week page on the one it belongs to.
+    store.on_open_week(|n| with_app(|a| a.open_week(false, n.max(0) as u32)));
+    store.on_open_shown_week(|n| with_app(|a| a.open_week(a.show_minor, n.max(0) as u32)));
+    store.on_open_minor_week(|n| with_app(|a| a.open_week(true, n.max(0) as u32)));
+    store.on_toggle_topic(|key| with_app(|a| a.toggle_topic(a.detail_minor, &key)));
+    store.on_toggle_minor_topic(|key| with_app(|a| a.toggle_topic(true, &key)));
+    store.on_toggle_build(|n| with_app(|a| a.toggle_build(a.detail_minor, n.max(0) as u32)));
+    store.on_set_ship(|n, url| with_app(|a| a.set_ship(a.detail_minor, n.max(0) as u32, &url)));
+    store.on_set_major_ship(|n, url| with_app(|a| a.set_ship(false, n.max(0) as u32, &url)));
+    store.on_set_note(|n, text| with_app(|a| a.set_note(a.detail_minor, n.max(0) as u32, &text)));
+    store.on_defer_week(|n| with_app(|a| a.defer_week(a.detail_minor, n.max(0) as u32)));
+    store.on_defer_major_week(|n| with_app(|a| a.defer_week(false, n.max(0) as u32)));
+    store.on_undefer_week(|n| with_app(|a| a.undefer_week(a.detail_minor, n.max(0) as u32)));
+    store.on_set_side(|minor| with_app(|a| a.set_side(minor)));
     store.on_toggle_stage(|id, stage| with_app(|a| a.toggle_stage(&id, stage.max(0) as usize)));
     store.on_add_outreach(|name, channel, note, deadline| with_app(|a| a.add_outreach(&name, &channel, &note, &deadline)));
     store.on_set_outreach_deadline(|id, text| with_app(|a| a.set_outreach_deadline(id.max(0) as u32, &text)));
@@ -1097,7 +1322,9 @@ fn wire(ui: &AppWindow) {
     store.on_delete_outreach(|id| with_app(|a| a.delete_outreach(id.max(0) as u32)));
     store.on_log_minutes(|m| with_app(|a| a.log_minutes(m.clamp(0, 24 * 60) as u32)));
     store.on_undo_log(|| with_app(|a| a.undo_log()));
-    store.on_toggle_timer(|| with_app(|a| a.toggle_timer()));
+    store.on_toggle_timer(|| with_app(|a| a.toggle_timer(false)));
+    store.on_toggle_minor_timer(|| with_app(|a| a.toggle_timer(true)));
+    store.on_stop_minor(|| with_app(|a| a.ask_stop_minor()));
     store.on_toggle_check(|key| with_app(|a| a.toggle_check(&key)));
     store.on_rate_explain(|key, rating| with_app(|a| a.rate_explain(&key, rating.clamp(0, 2) as u8)));
     store.on_toggle_profile(|key| with_app(|a| a.toggle_profile(&key)));

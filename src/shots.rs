@@ -31,6 +31,10 @@ enum Step {
     Size(f32, f32),
     /// Open the detail page of week n.
     Week(u32),
+    /// Open the detail page of week n of the minor roadmap.
+    MinorWeek(u32),
+    /// Show the minor (1) or the major (0) roadmap on the Roadmap tab.
+    Side(bool),
     Quit,
 }
 
@@ -57,7 +61,7 @@ fn script() -> Vec<Step> {
         Scroll(-700.0),
         Wait(500),
         Shot("04-roadmap-lower".into()),
-        Do(|a| a.open_week(3)),
+        Do(|a| a.open_week(false, 3)),
         Wait(220),
         Shot("05-week-sliding".into()),
         Wait(1500),
@@ -114,7 +118,9 @@ fn script() -> Vec<Step> {
 
 /// A tiny script format for driving the UI with real pointer events:
 /// `wait:500;tap:206,773;scroll:-300;shot:name;tab:1;quit`.
-/// `switch:<roadmap id>` and `add:name|channel|note|deadline` change the data.
+/// `switch:<roadmap id>` and `add:name|channel|note|deadline` change the data;
+/// switching to a minor roadmap runs it next to the major one.
+/// `side:1` shows the minor on the Roadmap tab and `minorweek:2` opens one of its weeks.
 fn parse(text: &str) -> Vec<Step> {
     let mut steps = Vec::new();
     for part in text.split(';').map(str::trim).filter(|p| !p.is_empty()) {
@@ -129,6 +135,8 @@ fn parse(text: &str) -> Vec<Step> {
             "edit" => steps.push(Step::Edit(num(arg) as i32)),
             "scroll" => steps.push(Step::Scroll(num(arg))),
             "week" => steps.push(Step::Week(num(arg) as u32)),
+            "minorweek" => steps.push(Step::MinorWeek(num(arg) as u32)),
+            "side" => steps.push(Step::Side(num(arg) != 0.0)),
             "size" => {
                 let (w, h) = arg.split_once(',').unwrap_or(("412", "915"));
                 steps.push(Step::Size(num(w), num(h)));
@@ -191,7 +199,9 @@ fn next(weak: slint::Weak<AppWindow>, steps: Rc<Vec<Step>>, index: Rc<Cell<usize
             ui.window().dispatch_event(WindowEvent::PointerScrolled { position, delta_x: 0.0, delta_y: *dy });
         }
         Step::Size(w, h) => ui.window().set_size(slint::LogicalSize::new(*w, *h)),
-        Step::Week(n) => with_app(|a| a.open_week(*n)),
+        Step::Week(n) => with_app(|a| a.open_week(false, *n)),
+        Step::MinorWeek(n) => with_app(|a| a.open_week(true, *n)),
+        Step::Side(minor) => with_app(|a| a.set_side(*minor)),
         Step::Do(f) => with_app(|a| f(a)),
         Step::Switch(id) => with_app(|a| a.shot_switch(id)),
         Step::Add(text) => with_app(|a| {

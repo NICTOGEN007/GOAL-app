@@ -340,9 +340,38 @@ export struct RoadmapRow {
     title: string,
     subtitle: string,
     progress: float,
-    // 0 not started, 1 active, 2 paused
+    // 0 not started, 1 active (or running, for a minor), 2 paused
     status: int,
     chip: string,
+    // runs next to the major roadmap
+    minor: bool,
+}
+
+// The minor roadmap: its card on Today and its section on Progress.
+export struct MinorCard {
+    title: string,
+    // 0 not started, 1 before start, 2 active, 3 exam pause, 4 finished
+    phase: int,
+    week-n: int,
+    week-count: int,
+    month-n: int,
+    week-title: string,
+    week-progress: float,
+    overall: float,
+    // "Week 2 of 7 · 30%"
+    status: string,
+    // "Learn today · 1 h", "Week 1 starts in 4 days"
+    today: string,
+    // 0 learn, 1 rest, 2 build, 3 polish
+    today-kind: int,
+    behind: int,
+    weeks-kept: int,
+    weeks-total: int,
+    hours: string,
+    hours-week: float,
+    budget-min: float,
+    budget-max: float,
+    finish: string,
 }
 
 export struct SettingsVM {
@@ -376,7 +405,8 @@ export global Nav {
     in-out property <int> input-week;
     in-out property <int> input-tick: 0;
 
-    // confirm sheet: 0 reset, 1 restore backup, 2 load roadmap, 3 switch roadmap, 4 reset the DSA log
+    // confirm sheet: 0 reset, 1 restore backup, 2 load roadmap, 3 switch roadmap, 4 reset the DSA log,
+    // 5 run a minor roadmap, 6 stop the minor roadmap
     in-out property <int> confirm-kind;
     in-out property <string> confirm-title;
     in-out property <string> confirm-text;
@@ -422,6 +452,16 @@ export global Nav {
 
 export global Store {
     in property <bool> onboarded;
+    // The major roadmap, and the minor one running next to it.
+    in property <string> major-title;
+    in property <string> major-subtitle;
+    in property <bool> has-minor;
+    in property <MinorCard> minor-card;
+    in property <[TopicRow]> minor-topics;
+    in property <bool> minor-timer-running;
+    in property <string> minor-timer-text: "00:00";
+    // The Roadmap tab shows the minor; its title and subtitle follow.
+    in property <bool> show-minor;
     in property <string> roadmap-title;
     in property <string> roadmap-subtitle;
     in property <string> overview;
@@ -457,7 +497,9 @@ export global Store {
     in property <[string]> channels;
     in property <[string]> statuses;
     in property <string> tracker-label: "Outreach";
+    // Major roadmaps, then minor ones, for the Settings list.
     in property <[RoadmapRow]> roadmaps;
+    in property <[RoadmapRow]> minor-roadmaps;
 
     in property <[MonthCard]> months;
     in property <[CheckRow]> checks;
@@ -483,12 +525,24 @@ export global Store {
 
     callback choose-start(int);
     callback shift-start(int);
+    // Week n of the major roadmap (from Today), of the roadmap the Roadmap tab
+    // shows, and of the minor one.
     callback open-week(int);
+    callback open-shown-week(int);
+    callback open-minor-week(int);
+    // These act on the roadmap the open week page belongs to ...
     callback toggle-topic(string);
     callback toggle-build(int);
     callback set-ship(int, string);
     callback set-note(int, string);
     callback defer-week(int);
+    // ... and these on the major one, from Today.
+    callback set-major-ship(int, string);
+    callback defer-major-week(int);
+    callback toggle-minor-topic(string);
+    callback toggle-minor-timer();
+    callback set-side(bool);
+    callback stop-minor();
     callback undefer-week(int);
     callback toggle-stage(string, int);
     callback add-outreach(string, string, string, string);

@@ -233,7 +233,7 @@ component WeekRow {
             Tap {
                 radius: 24px;
                 clicked => {
-                    Store.open-week(w.n);
+                    Store.open-shown-week(w.n);
                 }
             }
 
@@ -358,6 +358,35 @@ export component RoadmapPage inherits Rectangle {
             padding-top: root.top-inset + 20px;
             padding-bottom: root.bottom-inset + 130px;
             alignment: start;
+            if Store.has-minor: Reveal {
+                t: root.t;
+                index: 0;
+                HorizontalLayout {
+                    padding-bottom: 14px;
+                    spacing: 8px;
+                    alignment: start;
+                    Chip {
+                        text: Store.major-title;
+                        tone: Theme.accent;
+                        selected: !Store.show-minor;
+                        tappable: true;
+                        tapped => {
+                            Store.set-side(false);
+                        }
+                    }
+
+                    Chip {
+                        text: "Minor · " + Store.minor-card.title;
+                        tone: Theme.grape;
+                        selected: Store.show-minor;
+                        tappable: true;
+                        tapped => {
+                            Store.set-side(true);
+                        }
+                    }
+                }
+            }
+
             Reveal {
                 t: root.t;
                 index: 0;

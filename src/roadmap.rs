@@ -5,11 +5,15 @@ use serde::{Deserialize, Serialize};
 
 pub const DEFAULT_ROADMAP: &str = include_str!("../assets/roadmap.json");
 pub const INTERNSHIP_ROADMAP: &str = include_str!("../assets/internship-2027.json");
+pub const DEVOPS_ROADMAP: &str = include_str!("../assets/devops-minor.json");
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase", default)]
 pub struct Roadmap {
     pub id: String,
+    /// `major` (the default) or `minor`. One major runs at a time, and one
+    /// minor can run next to it.
+    pub kind: String,
     pub title: String,
     pub subtitle: String,
     pub overview: String,
@@ -252,7 +256,7 @@ pub struct Course {
 
 /// Every roadmap that ships with the app, the default one first.
 pub fn builtins() -> Vec<Roadmap> {
-    [DEFAULT_ROADMAP, INTERNSHIP_ROADMAP].iter().map(|json| Roadmap::parse(json).expect("bundled roadmap is valid")).collect()
+    [DEFAULT_ROADMAP, INTERNSHIP_ROADMAP, DEVOPS_ROADMAP].iter().map(|json| Roadmap::parse(json).expect("bundled roadmap is valid")).collect()
 }
 
 /// A week together with where it sits in the roadmap.
@@ -266,6 +270,11 @@ pub struct WeekRef<'a> {
 impl Roadmap {
     pub fn default_roadmap() -> Roadmap {
         Roadmap::parse(DEFAULT_ROADMAP).expect("bundled roadmap is valid")
+    }
+
+    /// A minor runs next to the major one and never takes its place.
+    pub fn is_minor(&self) -> bool {
+        self.kind.trim().eq_ignore_ascii_case("minor")
     }
 
     pub fn parse(json: &str) -> Result<Roadmap, String> {
@@ -284,6 +293,9 @@ impl Roadmap {
         let weeks = self.weeks();
         if weeks.is_empty() {
             return Err("Roadmap has no weeks".into());
+        }
+        if !matches!(self.kind.trim().to_ascii_lowercase().as_str(), "" | "major" | "minor") {
+            return Err(format!("Roadmap kind must be \"major\" or \"minor\", not \"{}\"", self.kind));
         }
         let mut seen = std::collections::BTreeSet::new();
         for w in &weeks {
@@ -362,11 +374,46 @@ mod tests {
     }
 
     #[test]
-    fn both_builtins_parse() {
+    fn all_builtins_parse() {
         let all = builtins();
-        assert_eq!(all.len(), 2);
+        assert_eq!(all.len(), 3);
         assert_eq!(all[0].id, "ai-freelancing-m1-3");
         assert_eq!(all[1].id, "summer-internship-2027");
+        assert_eq!(all[2].id, "servers-devops-minor");
+        assert_eq!(all.iter().map(|r| r.is_minor()).collect::<Vec<_>>(), [false, false, true]);
+    }
+
+    #[test]
+    fn devops_minor_is_complete() {
+        let rm = Roadmap::parse(DEVOPS_ROADMAP).unwrap();
+        assert!(rm.is_minor());
+        let weeks = rm.weeks();
+        assert_eq!(weeks.iter().map(|w| w.week.n).collect::<Vec<u32>>(), (1..=7).collect::<Vec<u32>>());
+        for w in &weeks {
+            assert!((2..=3).contains(&w.week.groups.len()), "week {} has {} groups", w.week.n, w.week.groups.len());
+            assert!((2..=4).contains(&w.week.links.len()), "week {} has {} links", w.week.n, w.week.links.len());
+            assert!(!w.week.build.is_empty() && !w.week.detail.is_empty());
+            assert!(w.week.links.iter().all(|l| l.url.starts_with("https://") && !l.label.is_empty()));
+            assert_eq!(w.week.dsa_target, 0);
+        }
+        assert!(rm.courses.iter().all(|c| c.url.starts_with("https://")));
+        assert!(rm.projects.iter().all(|p| rm.week(p.week).is_some()));
+        assert!(rm.is_skippable(5) && rm.is_critical(1) && rm.is_critical(6));
+        assert_eq!(rm.outreach.target, 0);
+        // Redis is only ever shown bound to this machine.
+        let text = serde_json::to_string(&rm).unwrap();
+        assert!(text.contains("-p 127.0.0.1:6379:6379"));
+        assert!(!text.contains("-p 6379:6379"));
+        assert!(text.contains("2 GB") && text.contains("30 GB"), "Dokploy's requirements are stated");
+    }
+
+    #[test]
+    fn roadmaps_are_major_unless_they_say_otherwise() {
+        let old = Roadmap::parse(r#"{"id":"x","title":"t","months":[{"weeks":[{"n":1}]}]}"#).unwrap();
+        assert!(!old.is_minor());
+        assert!(!Roadmap::default_roadmap().is_minor());
+        assert!(Roadmap::parse(r#"{"id":"x","title":"t","kind":"Minor","months":[{"weeks":[{"n":1}]}]}"#).unwrap().is_minor());
+        assert!(Roadmap::parse(r#"{"id":"x","title":"t","kind":"side","months":[{"weeks":[{"n":1}]}]}"#).is_err());
     }
 
     #[test]

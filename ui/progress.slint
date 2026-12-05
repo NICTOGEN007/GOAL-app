@@ -457,6 +457,90 @@ export component ProgressPage inherits Rectangle {
                 }
             }
 
+            // ---- the minor roadmap ----
+            if Store.has-minor: Reveal {
+                t: root.t;
+                index: 2;
+                Card {
+                    Tap {
+                        radius: parent.border-radius;
+                        clicked => {
+                            Store.set-side(true);
+                            Nav.tab = 1;
+                        }
+                    }
+
+                    VerticalLayout {
+                        padding: 18px;
+                        spacing: 14px;
+                        HorizontalLayout {
+                            spacing: 10px;
+                            VerticalLayout {
+                                spacing: 2px;
+                                Label {
+                                    text: "MINOR ROADMAP";
+                                    color: Theme.grape;
+                                }
+
+                                Text {
+                                    text: Store.minor-card.title;
+                                    font-size: 17px;
+                                    font-weight: 800;
+                                    color: Theme.text;
+                                    wrap: word-wrap;
+                                }
+                            }
+
+                            VerticalLayout {
+                                alignment: start;
+                                horizontal-stretch: 0;
+                                Text {
+                                    text: "\{Math.round(Store.minor-card.overall * 100)}%";
+                                    font-family: Theme.display;
+                                    font-size: 28px;
+                                    font-weight: 800;
+                                    color: Theme.grape;
+                                }
+                            }
+                        }
+
+                        Bar {
+                            value: Store.minor-card.overall * min(root.t * 1.6, 1);
+                            fill: Theme.grape;
+                        }
+
+                        StatRow {
+                            Stat {
+                                value: Store.minor-card.hours;
+                                label: "Hours";
+                                tone: Theme.sky;
+                            }
+
+                            Stat {
+                                value: "\{Store.minor-card.weeks-kept}/\{Store.minor-card.weeks-total}";
+                                label: "Shipped";
+                                tone: Theme.mint;
+                            }
+
+                            Stat {
+                                value: "\{Math.round(Store.minor-card.hours-week * 10) / 10}/\{Store.minor-card.budget-min}–\{Store.minor-card.budget-max}";
+                                label: "H this week";
+                                tone: Theme.grape;
+                            }
+                        }
+
+                        if Store.minor-card.finish != "": Text {
+                            text: "Finishes " + Store.minor-card.finish + " · Tap to see its weeks";
+                            horizontal-alignment: center;
+                            font-size: 13px;
+                            font-weight: 700;
+                            color: Theme.text-2;
+                            wrap: word-wrap;
+                        }
+                    }
+                }
+            }
+
             // ---- weekly pushes ----
             Reveal {
                 t: root.t;
