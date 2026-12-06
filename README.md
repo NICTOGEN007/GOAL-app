@@ -1,7 +1,7 @@
 # Roadmap Tracker
 
 An Android app for following a week-by-week learning roadmap. It ships with
-three roadmaps built in and can load others from a JSON file. You follow one
+four roadmaps built in and can load others from a JSON file. You follow one
 **major** roadmap and can run one smaller **minor** roadmap next to it. You can
 switch either in Settings; the one you leave pauses and carries on where it
 stopped.
@@ -162,6 +162,7 @@ solves, week goals) and the LeetCode sync against recorded replies.
 | `assets/roadmap.json` | AI Freelancing Roadmap, Months 1–3: 12 weeks to a first paid AI-integration client. The default. |
 | `assets/internship-2027.json` | Summer Internship 2027, Dec 2026 – May 2027: 20 weeks of DSA in Python, two deployed projects and 100 applications. Its tracker tab is **Applications**. Weeks carry a DSA goal. |
 | `assets/devops-minor.json` | Servers & DevOps, a **minor** roadmap: 7 weeks at 4–6 hours a week, from Linux and networking through Docker, Compose and Redis to a Flask + Redis app on your own VPS, deployed from GitHub by Dokploy with a domain and HTTPS. |
+| `assets/finetune-minor.json` | Fine-Tuning LLMs, a **minor** roadmap: 16 weeks at 5–6 hours a week, from PyTorch and a tiny GPT through the Hugging Face stack and QLoRA to your own dataset and training script, an eval against the base model and a GGUF model running in Ollama. Model-agnostic, with Qwen as the worked example. |
 
 ## The look
 
@@ -262,7 +263,10 @@ next to it. Neither pauses the other.
 - Settings lists **Major roadmaps** and **Minor roadmaps** apart. Tap a minor
   one to run it: Week 1 starts this week, or next week from Thursday on. Tap
   the running one to stop it. A minor you stop or replace pauses and resumes
-  on the same week, like a major one.
+  on the same week, like a major one. Two minors ship with the app (Servers &
+  DevOps and Fine-Tuning LLMs). Only one runs at a time: tapping the other
+  one pauses the running one at its week and starts or resumes the other, and
+  a running focus timer logs its time first. The major roadmap is not touched.
 - **Today** shows a card for the minor: its week, progress, what its routine
   asks for today, the next three topics to tick, and its own focus timer. One
   timer runs at a time; starting one stops the other and logs its time.
@@ -282,7 +286,7 @@ Settings, Import a file accepts a roadmap JSON as well as a backup. The roadmap
 is added to the list and opened. A roadmap with `"kind": "minor"` runs as your
 minor roadmap instead.
 
-`assets/roadmap.json`, `assets/internship-2027.json` and `assets/devops-minor.json` are the references. The shape, with only `id`, `title` and
+`assets/roadmap.json`, `assets/internship-2027.json`, `assets/devops-minor.json` and `assets/finetune-minor.json` are the references. The shape, with only `id`, `title` and
 at least one week required:
 
 ```json

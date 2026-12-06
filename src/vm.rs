@@ -1272,9 +1272,42 @@ mod tests {
         let minor = State::fresh(&rm);
         let library = crate::roadmap::builtins();
         let rows = roadmap_rows(&library, (&major, &st), Some((&rm, &minor)), |_| None, d(2026, 12, 7));
-        assert_eq!(rows.iter().map(|r| (r.status, r.minor)).collect::<Vec<_>>(), [(1, false), (0, false), (1, true)]);
+        assert_eq!(rows.iter().map(|r| (r.status, r.minor)).collect::<Vec<_>>(), [(1, false), (0, false), (1, true), (0, true)]);
         let rows = roadmap_rows(&library, (&major, &st), None, |_| None, d(2026, 12, 7));
         assert_eq!(rows[2].status, 0);
         assert_eq!(rows[2].chip.as_str(), "Not started");
+    }
+
+    #[test]
+    fn settings_rows_show_the_other_minor_as_paused_after_a_switch() {
+        let major = Roadmap::default_roadmap();
+        let st = State::fresh(&major);
+        let tuning = Roadmap::parse(crate::roadmap::FINETUNE_ROADMAP).unwrap();
+        let mut running = State::fresh(&tuning);
+        running.start = Some(d(2026, 12, 7));
+        let mut set_aside = State::fresh(&devops());
+        set_aside.start = Some(d(2026, 11, 30));
+        set_aside.paused_since = Some(1);
+        let library = crate::roadmap::builtins();
+        let archived = |id: &str| (id == "servers-devops-minor").then(|| set_aside.clone());
+        let rows = roadmap_rows(&library, (&major, &st), Some((&tuning, &running)), archived, d(2026, 12, 9));
+        let minors: Vec<_> = rows.iter().filter(|r| r.minor).map(|r| (r.id.as_str(), r.status, r.chip.as_str())).collect();
+        assert_eq!(minors, [("servers-devops-minor", 2, "Paused · since 7 Dec"), ("llm-finetuning-minor", 1, "Running · tap to stop")]);
+    }
+
+    #[test]
+    fn the_minor_card_and_reminder_follow_whichever_minor_runs() {
+        let tuning = Roadmap::parse(crate::roadmap::FINETUNE_ROADMAP).unwrap();
+        let mut st = State::fresh(&tuning);
+        st.start = Some(d(2026, 12, 7));
+        let wednesday = Plan::new(&tuning, &st, d(2026, 12, 9));
+        let card = minor_card(&wednesday);
+        assert_eq!((card.phase, card.week_n, card.week_count, card.weeks_total), (2, 1, 16, 16));
+        assert_eq!(card.title.as_str(), "Fine-Tuning LLMs");
+        assert_eq!(card.today.as_str(), "Learn today · 1.5 h");
+        assert_eq!((card.budget_min, card.budget_max), (5.0, 6.0));
+        assert_eq!(minor_topics(&wednesday).len(), 3);
+        assert_eq!(minor_line(&tuning, &st, d(2026, 12, 11)).as_deref(), Some("+ Fine-Tuning LLMs · Week 1: Lab, 2.5 h"));
+        assert_eq!(minor_line(&tuning, &st, d(2026, 12, 12)), None);
     }
 }

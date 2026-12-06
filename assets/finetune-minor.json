@@ -1,0 +1,621 @@
+{
+  "id": "llm-finetuning-minor",
+  "kind": "minor",
+  "title": "Fine-Tuning LLMs",
+  "subtitle": "PyTorch · Hugging Face · QLoRA · Ollama",
+  "overview": "In 16 weeks, at a few hours a week, go from the basics of PyTorch to a small language model you fine-tuned on your own data, beat the base model with, and run in Ollama inside a project you use.",
+  "skills": "PyTorch, how transformers work, the Hugging Face stack, QLoRA fine-tuning with peft and trl, building and cleaning a dataset, evaluation, GGUF and Ollama. Qwen is the worked example. Llama, Gemma and Mistral small models follow the same steps. An add-on to your major roadmap, not a replacement for it.",
+  "rule": "Finish each checkpoint before moving on. Read the docs before asking AI, and be able to explain every setting you change.",
+  "budget": { "minHours": 5, "maxHours": 6 },
+  "routine": [
+    { "days": [1, 3], "kind": "learn", "title": "Learn", "detail": "An hour and a half on the week's topic: read or watch, then type the code yourself", "hours": 1.5, "label": "1.5 h" },
+    { "days": [5], "kind": "build", "title": "Lab", "detail": "Two and a half hours on the week's build: make it run, break it, fix it", "hours": 2.5, "label": "2.5 h" },
+    { "days": [2, 4, 6, 7], "kind": "rest", "title": "Main roadmap", "detail": "No minor today. Your major roadmap comes first", "hours": 0.0, "label": "" }
+  ],
+  "outcomes": [
+    "A fine-tuned model running in Ollama and used by a real project of yours",
+    "An eval table where your model beats the base model on your task",
+    "A clean dataset and a written definition of what good looks like",
+    "You can explain every training setting you used and why"
+  ],
+  "projectStages": ["Base model runs", "First LoRA", "Clean dataset", "Beats the base model", "Runs in Ollama", "Write-up"],
+  "projects": [
+    {
+      "id": "p1",
+      "week": 16,
+      "title": "A fine-tuned model for a project you actually use",
+      "desc": "Pick one narrow task, build and clean a dataset for it, fine-tune a small model with QLoRA, prove with an eval table that it beats the base model, run it in Ollama and wire it into a project you use. Publish the adapter and a write-up."
+    }
+  ],
+  "profiles": [
+    "Hugging Face or GitHub repo with the adapter, the training script and a README that explains your settings",
+    "A short write-up: the task, the data, the eval table against the base model and what went wrong along the way"
+  ],
+  "outreach": { "target": 0 },
+  "fallBehind": {
+    "text": "Skip Week 12 if you must (the comparison runs: one run is enough), and treat DPO in Week 13 as optional. Never skip Week 4 (the Hugging Face stack and first inference) or Weeks 9–10 (your data): everything after them depends on them.",
+    "skippableWeeks": [12],
+    "criticalWeeks": [4, 9, 10]
+  },
+  "months": [
+    {
+      "title": "Foundations: PyTorch, transformers, the Hugging Face stack",
+      "goal": "Understand how a language model is built and trained, and chat with a small instruct model from your own script.",
+      "checkpoint": "A tiny GPT you can explain layer by layer, and a script that chats with a small instruct model.",
+      "explain": [
+        "What a tensor, a gradient and a training loop are",
+        "How text becomes tokens, and tokens become vectors",
+        "What self-attention does, and why a decoder-only model predicts the next token",
+        "Why the chat template matters when you talk to an instruct model"
+      ],
+      "checks": [
+        "CUDA PyTorch sees your GPU (torch.cuda.is_available() is True), or you know which free Colab or Kaggle GPU you use instead",
+        "A character-level language model trains and its loss goes down",
+        "Your tiny GPT generates text, and you can say what each block does",
+        "A small instruct model answers through its chat template, with temperature and top-p you set yourself"
+      ],
+      "weeks": [
+        {
+          "n": 1,
+          "title": "PyTorch basics and a training loop",
+          "groups": [
+            {
+              "title": "Core objects",
+              "items": [
+                "Tensors: shape, dtype, device, indexing, broadcasting",
+                "Autograd: requires_grad, backward, what a gradient is",
+                "nn.Module, nn.Linear and a loss function",
+                "Dataset and DataLoader: batches and shuffling"
+              ]
+            },
+            {
+              "title": "A training loop",
+              "items": [
+                "Forward, loss, zero_grad, backward, optimizer step",
+                "Move the model and the batches to the GPU",
+                "Evaluate on held-out data with torch.no_grad()"
+              ]
+            }
+          ],
+          "build": "A small network that trains on MNIST on the GPU, with a loop you wrote yourself.",
+          "detail": "Install PyTorch with CUDA from the selector on pytorch.org and check torch.cuda.is_available(). You need a GPU with about 8 GB of memory for the local work later, or free Colab/Kaggle GPUs for everything, so find out now which one you have.\nFollow the Learn the Basics series, then write the MNIST loop from an empty file. Do not copy the whole loop: write each of the five steps (forward, loss, zero_grad, backward, step) and say in a comment what each one does.\nBreak it on purpose: forget zero_grad, put the model on the GPU but the batch on the CPU, use a learning rate of 10. Read each error and each loss curve before you fix it.",
+          "ship": true,
+          "links": [
+            { "label": "PyTorch: Learn the Basics", "url": "https://pytorch.org/tutorials/beginner/basics/intro.html" },
+            { "label": "PyTorch: quickstart", "url": "https://pytorch.org/tutorials/beginner/basics/quickstart_tutorial.html" },
+            { "label": "PyTorch: install", "url": "https://pytorch.org/get-started/locally/" }
+          ]
+        },
+        {
+          "n": 2,
+          "title": "Zero to Hero: micrograd and makemore",
+          "groups": [
+            {
+              "title": "Karpathy's lectures",
+              "items": [
+                "micrograd: backpropagation by hand on a tiny autograd engine",
+                "makemore: a bigram model, then an MLP",
+                "Embeddings, softmax and cross-entropy loss"
+              ]
+            },
+            {
+              "title": "Your own model",
+              "items": [
+                "Train a character-level language model on a text file",
+                "Sample from it and read what it learned",
+                "Train and validation loss: what a gap means"
+              ]
+            }
+          ],
+          "build": "A character-level language model trained on a text you chose, with sample output and its loss curve.",
+          "detail": "Watch micrograd and the first makemore lectures with the editor open and pause often. Type every line yourself, and predict the output before you run a cell.\nThen use your own text (a book, your notes, song lyrics) instead of the names file. Train it, sample from it and write down what it gets right and wrong.\nCompare train and validation loss. If the validation loss rises while the training loss falls, the model is memorising. You will see the same pattern in fine-tuning, with the same cause.",
+          "ship": true,
+          "links": [
+            { "label": "Karpathy: Neural Networks, Zero to Hero", "url": "https://karpathy.ai/zero-to-hero.html" },
+            { "label": "PyTorch: Learn the Basics", "url": "https://pytorch.org/tutorials/beginner/basics/intro.html" }
+          ]
+        },
+        {
+          "n": 3,
+          "title": "Transformers and a tiny GPT",
+          "groups": [
+            {
+              "title": "The pieces",
+              "items": [
+                "Tokenization: BPE and why models use subword tokens",
+                "Token embeddings and positions, including RoPE",
+                "Self-attention: queries, keys, values and the causal mask",
+                "A decoder-only block: attention, MLP, residuals, layer norm"
+              ]
+            },
+            {
+              "title": "Build it",
+              "items": [
+                "Follow Let's build GPT from scratch",
+                "Train it on your text and sample from it",
+                "Count the parameters of each layer"
+              ]
+            }
+          ],
+          "build": "A tiny GPT you built from the lecture, trained on your text, with a README that explains each layer.",
+          "detail": "Watch Let's build GPT and Let's build the GPT Tokenizer from the Zero to Hero page. Type the code with the video paused, and do not move on from a line you cannot explain.\nWrite a one-page explanation in your own words: how a string becomes token ids, how attention mixes information between positions, and why the mask hides future tokens. nanoGPT is a clean reference to read after you have written your own.\nRoPE replaces the learned position table in modern models such as Qwen, Llama, Gemma and Mistral. Read one explainer and be able to say what it changes: positions enter through the attention scores instead of being added to the embeddings.",
+          "ship": true,
+          "links": [
+            { "label": "Karpathy: Let's build GPT", "url": "https://www.youtube.com/watch?v=kCc8FmEb1nY" },
+            { "label": "Karpathy: Zero to Hero (GPT and tokenizer)", "url": "https://karpathy.ai/zero-to-hero.html" },
+            { "label": "nanoGPT on GitHub", "url": "https://github.com/karpathy/nanoGPT" },
+            { "label": "Hugging Face: summary of the tokenizers", "url": "https://huggingface.co/docs/transformers/tokenizer_summary" }
+          ]
+        },
+        {
+          "n": 4,
+          "title": "The Hugging Face stack and first inference",
+          "groups": [
+            {
+              "title": "Set up",
+              "items": [
+                "A clean environment with uv or venv",
+                "CUDA PyTorch, then transformers, datasets, accelerate, peft, trl and bitsandbytes",
+                "Pin the versions in a requirements file"
+              ]
+            },
+            {
+              "title": "Run a model",
+              "items": [
+                "Load a small instruct model such as Qwen2.5-0.5B-Instruct",
+                "Apply the chat template with apply_chat_template",
+                "generate() with temperature, top-p and max_new_tokens"
+              ]
+            }
+          ],
+          "build": "A script that loads a small instruct model, chats with it in a loop and lets you change the sampling settings.",
+          "detail": "Make a fresh environment for this whole roadmap. Install PyTorch first, then the rest, and write down the versions that work. Version mismatches are the most common time sink here.\nStart with Qwen2.5-0.5B-Instruct, then try Qwen2.5-1.5B-Instruct. Qwen3-1.7B and 4B are the next step up for your real run. A Llama, Gemma or Mistral small model works the same way: only the model name changes.\nPrint the text the chat template produces and read it. Every model has its own special tokens, and a wrong template is the most common reason a fine-tune behaves oddly. Then change the temperature from 0 to 1.5 and watch the answers change.",
+          "ship": true,
+          "links": [
+            { "label": "Hugging Face LLM course", "url": "https://huggingface.co/learn/llm-course" },
+            { "label": "Transformers: chat templates", "url": "https://huggingface.co/docs/transformers/chat_templating" },
+            { "label": "Transformers: text generation", "url": "https://huggingface.co/docs/transformers/llm_tutorial" },
+            { "label": "uv docs", "url": "https://docs.astral.sh/uv/" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "First fine-tune: QLoRA with a notebook",
+      "goal": "Load a model in 4-bit, understand LoRA and QLoRA, run a first fine-tune and see what changed. Then choose your task.",
+      "checkpoint": "A saved adapter, a before-and-after comparison on 20 fixed prompts, and one narrow task with a written definition of good.",
+      "explain": [
+        "What 4-bit quantization saves, and what it costs",
+        "What LoRA trains and what it leaves frozen: rank and alpha",
+        "Base vs instruct models, and why the special tokens matter",
+        "Why a fine-tune changes behaviour more than it adds knowledge"
+      ],
+      "checks": [
+        "A model loads in 4-bit and nvidia-smi shows the memory it uses",
+        "A first LoRA run finishes and the loss goes down",
+        "20 fixed prompts answered by the base and the tuned model, saved side by side",
+        "Your task and your definition of good are written in one page"
+      ],
+      "weeks": [
+        {
+          "n": 5,
+          "title": "4-bit loading, VRAM and datasets",
+          "groups": [
+            {
+              "title": "Quantized loading",
+              "items": [
+                "BitsAndBytesConfig: load_in_4bit, nf4, compute dtype",
+                "Watch memory with nvidia-smi and torch.cuda.memory_allocated",
+                "Base vs instruct models, and special tokens (bos, eos, pad)"
+              ]
+            },
+            {
+              "title": "The datasets library",
+              "items": [
+                "load_dataset from the Hub and from local files",
+                "map, filter and train_test_split",
+                "Look at ten raw rows before you use any dataset"
+              ]
+            }
+          ],
+          "build": "A script that loads a model in 4-bit, chats with it and prints the VRAM it uses.",
+          "detail": "Load the same model in 16-bit and in 4-bit and write the memory numbers in a small table. A 0.5B to 4B model fits on a GPU with about 8 GB of memory in 4-bit with room for training. For 7B and larger, use a free Colab or Kaggle GPU.\nLoad one base model and one instruct model of the same family and ask both the same question. Print their special tokens and the chat template. A base model has no idea it is in a conversation.\nLoad a small dataset (Alpaca or a slice of OpenHermes) with the datasets library, filter out the empty rows and print what map produces. Reading the rows now is the habit that saves you in Weeks 9 and 10.",
+          "ship": true,
+          "links": [
+            { "label": "bitsandbytes docs", "url": "https://huggingface.co/docs/bitsandbytes" },
+            { "label": "Transformers: bitsandbytes quantization", "url": "https://huggingface.co/docs/transformers/quantization/bitsandbytes" },
+            { "label": "Datasets: load a dataset", "url": "https://huggingface.co/docs/datasets/loading" },
+            { "label": "Datasets: process", "url": "https://huggingface.co/docs/datasets/process" }
+          ]
+        },
+        {
+          "n": 6,
+          "title": "LoRA and QLoRA, then a first run",
+          "groups": [
+            {
+              "title": "The idea",
+              "items": [
+                "LoRA: freeze the weights, train small low-rank matrices",
+                "QLoRA: the same on a 4-bit base model",
+                "Rank, alpha and target modules in plain words"
+              ]
+            },
+            {
+              "title": "A first run",
+              "items": [
+                "Run an Unsloth notebook on Alpaca or a small OpenHermes slice",
+                "Starting settings: rank 16, alpha 16–32, learning rate 2e-4",
+                "1–3 epochs, batch 2 with gradient accumulation 4–8, max sequence length 1024–2048"
+              ]
+            }
+          ],
+          "build": "A finished first fine-tune from a notebook, with its loss curve and a saved adapter.",
+          "detail": "Read the PEFT LoRA guide first, then open an Unsloth notebook for a Qwen model on Colab or Kaggle, or run it locally. Change nothing on the first run and just watch the loss.\nThen read every setting in the notebook and write what it does in your own words. Use the starting values: rank 16, alpha 16–32, learning rate 2e-4, 1–3 epochs, batch size 2 with gradient accumulation 4–8, max sequence length 1024–2048. Keep the epochs low on a small dataset: too many epochs is how a model starts to memorise.\nIf you hit out of memory, lower the sequence length or the batch size before anything else, and raise the gradient accumulation to keep the effective batch the same.",
+          "ship": true,
+          "links": [
+            { "label": "PEFT docs", "url": "https://huggingface.co/docs/peft" },
+            { "label": "PEFT: LoRA guide", "url": "https://huggingface.co/docs/peft/conceptual_guides/lora" },
+            { "label": "Unsloth: fine-tuning guide", "url": "https://docs.unsloth.ai/get-started/fine-tuning-llms-guide" },
+            { "label": "Unsloth docs", "url": "https://docs.unsloth.ai" }
+          ]
+        },
+        {
+          "n": 7,
+          "title": "Compare base and tuned, save the adapter",
+          "groups": [
+            {
+              "title": "Compare",
+              "items": [
+                "Write 20 fixed prompts and never change them",
+                "Run the base and the tuned model with the same settings",
+                "Read the answers side by side and score them"
+              ]
+            },
+            {
+              "title": "Save",
+              "items": [
+                "save_pretrained on the adapter, not the whole model",
+                "Load the base model and the adapter again in a fresh script",
+                "Note what the training run used: model, data, settings"
+              ]
+            }
+          ],
+          "build": "A script that loads the base model plus your saved adapter and prints both answers for each of the 20 prompts.",
+          "detail": "Pick prompts that cover what you care about: some inside the training style, some outside it, and a few that should be refused or answered briefly. Save them in a file in your repo. They stay the same for the rest of the roadmap, so you can compare week to week.\nLoad the adapter in a fresh process with PeftModel.from_pretrained to prove it saved correctly. Set temperature to 0 for the comparison, otherwise you compare luck.\nWrite three sentences: what got better, what got worse, what did not change. A tuned model that is worse on general questions has forgotten something, and that is worth knowing now.",
+          "ship": true,
+          "links": [
+            { "label": "PEFT: LoRA guide", "url": "https://huggingface.co/docs/peft/conceptual_guides/lora" },
+            { "label": "Transformers: text generation", "url": "https://huggingface.co/docs/transformers/llm_tutorial" },
+            { "label": "Unsloth docs", "url": "https://docs.unsloth.ai" }
+          ]
+        },
+        {
+          "n": 8,
+          "title": "Pick your task and define good",
+          "groups": [
+            {
+              "title": "Choose one narrow task",
+              "items": [
+                "Domain Q&A on a topic you know well",
+                "A style or persona",
+                "Structured output such as valid JSON in a fixed schema",
+                "Code help for your own stack"
+              ]
+            },
+            {
+              "title": "Define good",
+              "items": [
+                "Ten example inputs with the answer you would accept",
+                "How you will score it: exact match, valid JSON, a rubric",
+                "What the base model already does on those ten"
+              ]
+            }
+          ],
+          "build": "A one-page definition of your task and what good looks like, with ten example inputs and the base model's answers to them.",
+          "detail": "Pick a task that is narrow enough to measure and one you will really use. Fine-tuning changes how a model behaves: its format, tone and habits. It is a poor way to add facts, so a task that needs new knowledge is usually better done with retrieval.\nWrite the definition before you collect any data: who sends the input, what a good answer looks like, what a bad one looks like and how you will tell. If you cannot score it, you cannot tell if the fine-tune worked.\nRun the base model on your ten examples with a clear system prompt first. If a prompt alone already does the job, you may not need a fine-tune, and that is a good thing to find out.",
+          "ship": true,
+          "links": [
+            { "label": "Hugging Face LLM course", "url": "https://huggingface.co/learn/llm-course" },
+            { "label": "Unsloth: fine-tuning guide", "url": "https://docs.unsloth.ai/get-started/fine-tuning-llms-guide" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Data and your own pipeline",
+      "goal": "Build a clean dataset for your task, then write and run your own training script and compare runs properly.",
+      "checkpoint": "A clean train/val/test dataset in chat JSONL, a training script you wrote, and three logged runs that each changed one setting.",
+      "explain": [
+        "Why data quality beats data quantity for a small fine-tune",
+        "What each LoraConfig setting does: target modules, rank, alpha, dropout",
+        "What warmup, a cosine schedule and gradient checkpointing are for",
+        "Why you change one setting per run"
+      ],
+      "checks": [
+        "500–5,000 examples in chat JSONL with system, user and assistant roles",
+        "Duplicates removed and inconsistent answers fixed or dropped",
+        "A hand-checked test set (10–20%) that the model never trains on",
+        "Your own script trains with peft LoraConfig and trl SFTTrainer",
+        "Loss curves of three runs in W&B or TensorBoard"
+      ],
+      "weeks": [
+        {
+          "n": 9,
+          "title": "Collect the data",
+          "groups": [
+            {
+              "title": "Sources",
+              "items": [
+                "Hand-written examples: the best ones, so write the first 50 yourself",
+                "Convert what you have: notes, docs, tickets, Q&A, code",
+                "Generate more with a stronger model, then review it"
+              ]
+            },
+            {
+              "title": "Format",
+              "items": [
+                "Chat-style JSONL: one object per line with a messages list",
+                "Roles: system, user, assistant",
+                "Load it with the datasets library and print ten rows"
+              ]
+            }
+          ],
+          "build": "500 to 5,000 examples for your task in chat-style JSONL, with a script that checks the format.",
+          "detail": "Start with 50 examples you wrote by hand. They set the style that everything else copies. Then grow the set by converting material you have, or by asking a stronger model to write more in the same style, and read what it gives you. Generated data you did not review teaches the small model the stronger model's mistakes.\nEvery line looks like {\"messages\": [{\"role\": \"system\", \"content\": \"...\"}, {\"role\": \"user\", \"content\": \"...\"}, {\"role\": \"assistant\", \"content\": \"...\"}]}. Use the same system prompt style you will use when the model runs.\nWrite a small script that reads the file and fails on a missing role, an empty answer or a wrong shape. Check the licence and privacy of anything you did not write.",
+          "ship": true,
+          "links": [
+            { "label": "Datasets: load a dataset", "url": "https://huggingface.co/docs/datasets/loading" },
+            { "label": "Transformers: chat templates", "url": "https://huggingface.co/docs/transformers/chat_templating" },
+            { "label": "TRL: SFT trainer (dataset formats)", "url": "https://huggingface.co/docs/trl/sft_trainer" }
+          ]
+        },
+        {
+          "n": 10,
+          "title": "Clean it and split it",
+          "groups": [
+            {
+              "title": "Clean",
+              "items": [
+                "Remove exact and near duplicates",
+                "Fix formatting: whitespace, broken JSON, stray markdown",
+                "Drop answers that contradict each other or break your definition of good"
+              ]
+            },
+            {
+              "title": "Split",
+              "items": [
+                "Train, validation and test sets",
+                "A hand-checked test set of 10–20% that stays out of training",
+                "Keep near-duplicates on one side of the split"
+              ]
+            }
+          ],
+          "build": "A cleaned dataset split into train, validation and test files, with a short note of what you removed and why.",
+          "detail": "Noisy data is the most common reason a fine-tune disappoints. Sort your examples by length and read the shortest and the longest. Look for answers that disagree about the same question and for ones that you would not accept from the model.\nSplit before you train, and do not touch the test set again until Week 13. Read every test example yourself and make sure its answer is right, because it is the ruler for the whole roadmap.\nIf you removed more than a third of the data, collect more before moving on. Write the counts before and after in your notes.",
+          "ship": true,
+          "links": [
+            { "label": "Datasets: process", "url": "https://huggingface.co/docs/datasets/process" },
+            { "label": "Hugging Face LLM course", "url": "https://huggingface.co/learn/llm-course" }
+          ]
+        },
+        {
+          "n": 11,
+          "title": "Your own training script",
+          "groups": [
+            {
+              "title": "The setup",
+              "items": [
+                "LoraConfig: r, lora_alpha, target_modules, lora_dropout",
+                "trl SFTTrainer and SFTConfig on a chat dataset",
+                "bf16 or fp16, depending on your GPU"
+              ]
+            },
+            {
+              "title": "Training settings",
+              "items": [
+                "Learning rate, warmup and a cosine schedule",
+                "Gradient checkpointing to save memory",
+                "Gradient accumulation for the effective batch size",
+                "Checkpoints and evaluation during training"
+              ]
+            }
+          ],
+          "build": "A training script you wrote yourself that fine-tunes a 4-bit model on your dataset and saves the adapter.",
+          "detail": "Use the notebook from Week 6 as a reference, not a template. Write the script from the PEFT and TRL docs, and put every setting in one config block you can explain.\nStart with rank 16, alpha 16–32, learning rate 2e-4, 1–3 epochs, batch 2 with accumulation 4–8, sequence length 1024–2048, and target all linear layers in the attention and MLP blocks. Turn on gradient checkpointing if memory is tight.\nCheck that the loss is computed on the right tokens and that the chat template matches the one you will use at inference. If the validation loss goes up while the training loss goes down, you are overfitting: stop earlier or use fewer epochs.\nUp to 4B fits locally in 4-bit on a GPU with about 8 GB of memory. For 7B and larger, run the same script on a free Colab or Kaggle GPU.",
+          "ship": true,
+          "links": [
+            { "label": "PEFT docs", "url": "https://huggingface.co/docs/peft" },
+            { "label": "TRL docs", "url": "https://huggingface.co/docs/trl" },
+            { "label": "TRL: SFT trainer", "url": "https://huggingface.co/docs/trl/sft_trainer" },
+            { "label": "Transformers: efficient training on one GPU", "url": "https://huggingface.co/docs/transformers/perf_train_gpu_one" }
+          ]
+        },
+        {
+          "n": 12,
+          "title": "Log and compare three runs",
+          "groups": [
+            {
+              "title": "Logging",
+              "items": [
+                "Weights & Biases or TensorBoard through report_to",
+                "Train loss, eval loss and the learning rate curve",
+                "A name and a note for every run"
+              ]
+            },
+            {
+              "title": "Experiments",
+              "items": [
+                "Three runs that each change one setting: rank, learning rate or epochs",
+                "Compare eval loss and your 20 fixed prompts",
+                "Keep the best adapter and write down why"
+              ]
+            }
+          ],
+          "build": "A table of three logged runs, each with one change, and a note on which setting mattered.",
+          "detail": "Turn on logging with report_to in your config. Run the baseline from Week 11, then change only one thing per run: a lower rank, a lower learning rate or one epoch fewer. If you change two things you will not know which one did it.\nA lower eval loss is a good sign, not proof. Read the 20 prompts from Week 7 too, because a model can lower its loss and still answer worse.\nThis week can be skipped if time is short: one logged run is enough to move on. Three runs teach you more.",
+          "ship": true,
+          "links": [
+            { "label": "Weights & Biases docs", "url": "https://docs.wandb.ai" },
+            { "label": "TensorBoard", "url": "https://www.tensorflow.org/tensorboard" },
+            { "label": "PyTorch: TensorBoard", "url": "https://pytorch.org/docs/stable/tensorboard.html" },
+            { "label": "TRL docs", "url": "https://huggingface.co/docs/trl" }
+          ]
+        }
+      ]
+    },
+    {
+      "title": "Evaluate and ship",
+      "goal": "Prove that the tuned model beats the base model on your task, then run it in Ollama inside a project you use.",
+      "checkpoint": "An eval table showing the tuned model ahead of the base model, a GGUF model running in Ollama, and a write-up.",
+      "explain": [
+        "Why validation loss alone is not enough",
+        "What overfitting, forgetting and out-of-memory look like and how you fix each",
+        "What merging an adapter does, and what GGUF and Q4_K_M mean",
+        "What goes in an Ollama Modelfile, and why the template has to match"
+      ],
+      "checks": [
+        "An eval table: base vs tuned on your test set, with your own metric",
+        "The merged model runs in 16-bit before you quantize it",
+        "A Q4_K_M or Q5_K_M GGUF file answers correctly in Ollama",
+        "A project of yours calls the model every day",
+        "The adapter and the write-up are published"
+      ],
+      "weeks": [
+        {
+          "n": 13,
+          "title": "Evaluate it properly",
+          "groups": [
+            {
+              "title": "Measure",
+              "items": [
+                "Validation loss, and why it is not the whole story",
+                "Your fixed prompts, side by side with the base model",
+                "Task metrics: exact match, JSON validity, a rubric"
+              ]
+            },
+            {
+              "title": "Diagnose",
+              "items": [
+                "Overfitting: loss low on train, answers worse on new inputs",
+                "Forgetting: general questions got worse",
+                "Out of memory: sequence length, batch size, gradient checkpointing"
+              ]
+            },
+            {
+              "title": "Optional",
+              "items": [
+                "DPO with trl on preference pairs, as an extra"
+              ]
+            }
+          ],
+          "build": "An eval table that scores the base and the tuned model on your held-out test set with your own metric.",
+          "detail": "This is the first and only time you use the test set from Week 10. Run the base and the tuned model with the same prompt, the same settings and temperature 0, and score both with the metric you defined in Week 8.\nFor a JSON task, count how many outputs parse and match the schema. For Q&A, score with a short rubric, 0 to 2 points, and read every answer you score. If a stronger model helps you judge, spot-check its scores by hand.\nIf the tuned model is not better, look at the data before the settings. Too many epochs on a small set, noisy data and a learning rate that is too high are the usual causes. Skipping this step is the most common way to ship a fine-tune that is worse than the base.\nDPO is optional. Skip it unless your task is about preferences between two answers.",
+          "ship": true,
+          "links": [
+            { "label": "TRL: DPO trainer", "url": "https://huggingface.co/docs/trl/dpo_trainer" },
+            { "label": "TRL docs", "url": "https://huggingface.co/docs/trl" },
+            { "label": "Hugging Face LLM course", "url": "https://huggingface.co/learn/llm-course" }
+          ]
+        },
+        {
+          "n": 14,
+          "title": "Merge, save and convert to GGUF",
+          "groups": [
+            {
+              "title": "Merge",
+              "items": [
+                "Merge the adapter into the base model with merge_and_unload",
+                "Save the merged model in 16-bit",
+                "Test the merged model before you convert it"
+              ]
+            },
+            {
+              "title": "GGUF",
+              "items": [
+                "Convert to GGUF with llama.cpp",
+                "Quantize to Q4_K_M or Q5_K_M",
+                "Compare the quantized answers to the 16-bit ones"
+              ]
+            }
+          ],
+          "build": "Your tuned model as a quantized GGUF file that answers your eval prompts as well as the 16-bit model did.",
+          "detail": "Merge in 16-bit, not on top of a 4-bit base, and test the merged model with your eval script before converting. Then run llama.cpp's conversion script on the merged folder and its quantize tool to make a Q4_K_M and a Q5_K_M file.\nRun your eval again on the quantized file. Some quality loss is normal. Q5_K_M keeps more of it, Q4_K_M is smaller and faster. Write the file sizes and the scores in your table.\nUnsloth can also export to GGUF in one call. Do the manual path once so you know what that call does.",
+          "ship": true,
+          "links": [
+            { "label": "llama.cpp on GitHub", "url": "https://github.com/ggml-org/llama.cpp" },
+            { "label": "PEFT docs", "url": "https://huggingface.co/docs/peft" },
+            { "label": "Unsloth: saving to GGUF", "url": "https://docs.unsloth.ai/basics/saving-to-gguf" }
+          ]
+        },
+        {
+          "n": 15,
+          "title": "Run it in Ollama and use it",
+          "groups": [
+            {
+              "title": "Ollama",
+              "items": [
+                "A Modelfile with FROM, SYSTEM, TEMPLATE and PARAMETER",
+                "ollama create, ollama run and ollama list",
+                "The chat template must match what you trained on"
+              ]
+            },
+            {
+              "title": "Use it",
+              "items": [
+                "Call it from code with Ollama's local API",
+                "Wire it into a project you use",
+                "Keep a log of its answers for a week"
+              ]
+            }
+          ],
+          "build": "Your fine-tuned model running in Ollama and called from a project you use.",
+          "detail": "Write the Modelfile yourself: FROM your GGUF file, the system prompt you trained with, the template for your model family and the sampling parameters you chose. A wrong template is the most common reason a model that tested well gives odd answers here. Compare its output with your Week 13 results.\nThen call it from a project through the local API, not from a notebook. Pick something you will open anyway, so you notice when it is wrong.\nKeep a short log of bad answers. They are the start of your next dataset.",
+          "ship": true,
+          "links": [
+            { "label": "Ollama: Modelfile", "url": "https://docs.ollama.com/modelfile" },
+            { "label": "Ollama: import a model", "url": "https://docs.ollama.com/import" },
+            { "label": "llama.cpp on GitHub", "url": "https://github.com/ggml-org/llama.cpp" }
+          ]
+        },
+        {
+          "n": 16,
+          "title": "Publish and look back",
+          "groups": [
+            {
+              "title": "Publish",
+              "items": [
+                "Upload the adapter (and optionally the GGUF) to Hugging Face",
+                "A model card: task, data, settings, eval table, limits",
+                "The training script and README on GitHub"
+              ]
+            },
+            {
+              "title": "Retrospective",
+              "items": [
+                "What worked, what you would change and what surprised you",
+                "What next: a 7B model on Colab, RAG for new knowledge vs fine-tuning for behaviour, DPO or GRPO, serving with vLLM"
+              ]
+            }
+          ],
+          "build": "Your adapter and write-up published, with a retrospective and a plan for what you try next.",
+          "detail": "Write the model card as if a stranger will read it: the task, how you built the data, the settings, the eval table against the base model, and what the model is bad at. Do not upload data you have no right to share.\nWrite the retrospective in your notes: which week taught you the most, what you would do differently and which data problems cost you time.\nWhat next: run the same pipeline on a 7B model on Colab or Kaggle, learn when retrieval (RAG) is better than fine-tuning (RAG adds knowledge, fine-tuning shapes behaviour), try DPO or GRPO for preferences and reasoning, and look at vLLM for serving. Pick one and plan it.",
+          "ship": true,
+          "links": [
+            { "label": "Hugging Face: upload a model", "url": "https://huggingface.co/docs/hub/models-uploading" },
+            { "label": "Hugging Face LLM course", "url": "https://huggingface.co/learn/llm-course" },
+            { "label": "TRL docs", "url": "https://huggingface.co/docs/trl" }
+          ]
+        }
+      ]
+    }
+  ],
+  "courses": [
+    { "label": "Karpathy: Neural Networks, Zero to Hero", "url": "https://karpathy.ai/zero-to-hero.html", "covers": "Backprop, language models, attention, a tiny GPT, tokenizers", "weeks": "2–3" },
+    { "label": "PyTorch tutorials: Learn the Basics", "url": "https://pytorch.org/tutorials/beginner/basics/intro.html", "covers": "Tensors, autograd, nn.Module, DataLoader, training loops", "weeks": "1" },
+    { "label": "Hugging Face LLM course", "url": "https://huggingface.co/learn/llm-course", "covers": "Transformers, tokenizers, datasets, fine-tuning, evaluation", "weeks": "4–13" },
+    { "label": "PEFT and TRL docs", "url": "https://huggingface.co/docs/peft", "covers": "LoRA, QLoRA, SFTTrainer, DPO", "weeks": "6, 11–13" },
+    { "label": "Unsloth docs", "url": "https://docs.unsloth.ai", "covers": "Fast notebooks, GGUF export", "weeks": "6–7, 14" },
+    { "label": "Qwen docs", "url": "https://qwen.readthedocs.io", "covers": "Qwen models, chat format, running and tuning them", "weeks": "4–15" },
+    { "label": "Ollama docs", "url": "https://docs.ollama.com/modelfile", "covers": "Modelfile, create, run, local API", "weeks": "15" }
+  ]
+}

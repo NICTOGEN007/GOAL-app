@@ -1095,6 +1095,8 @@ impl App {
     /// A minor roadmap takes the minor's place and leaves the major one alone.
     fn switch_roadmap(&mut self, json: &str, restored: Option<State>) {
         if Roadmap::parse(json).is_ok_and(|rm| rm.is_minor()) {
+            // The minor it replaces keeps the time of a running timer.
+            let _ = self.stop_timer(true);
             let current = self.minor.as_ref().map(|(_, st)| st);
             let result = self.storage.start_minor(current, json, platform::today());
             return self.finish_minor(result, restored);
@@ -1197,6 +1199,7 @@ impl App {
     #[cfg(not(target_os = "android"))]
     fn shot_switch(&mut self, id: &str) {
         if self.storage.library().iter().any(|r| r.id == id && r.is_minor()) {
+            let _ = self.stop_timer(true);
             let current = self.minor.as_ref().map(|(_, st)| st);
             let result = self.storage.set_minor(current, id, platform::today());
             return self.finish_minor(result, None);
@@ -1274,6 +1277,8 @@ impl App {
             }
             (5, _) => {
                 if let Some(id) = self.pending_minor.take() {
+                    // The minor it replaces keeps the time of a running timer.
+                    let _ = self.stop_timer(true);
                     let current = self.minor.as_ref().map(|(_, st)| st);
                     let result = self.storage.set_minor(current, &id, platform::today());
                     self.finish_minor(result, None);

@@ -6,6 +6,7 @@ use serde::{Deserialize, Serialize};
 pub const DEFAULT_ROADMAP: &str = include_str!("../assets/roadmap.json");
 pub const INTERNSHIP_ROADMAP: &str = include_str!("../assets/internship-2027.json");
 pub const DEVOPS_ROADMAP: &str = include_str!("../assets/devops-minor.json");
+pub const FINETUNE_ROADMAP: &str = include_str!("../assets/finetune-minor.json");
 
 #[derive(Serialize, Deserialize, Clone, Debug, Default)]
 #[serde(rename_all = "camelCase", default)]
@@ -256,7 +257,7 @@ pub struct Course {
 
 /// Every roadmap that ships with the app, the default one first.
 pub fn builtins() -> Vec<Roadmap> {
-    [DEFAULT_ROADMAP, INTERNSHIP_ROADMAP, DEVOPS_ROADMAP].iter().map(|json| Roadmap::parse(json).expect("bundled roadmap is valid")).collect()
+    [DEFAULT_ROADMAP, INTERNSHIP_ROADMAP, DEVOPS_ROADMAP, FINETUNE_ROADMAP].iter().map(|json| Roadmap::parse(json).expect("bundled roadmap is valid")).collect()
 }
 
 /// A week together with where it sits in the roadmap.
@@ -376,11 +377,12 @@ mod tests {
     #[test]
     fn all_builtins_parse() {
         let all = builtins();
-        assert_eq!(all.len(), 3);
+        assert_eq!(all.len(), 4);
         assert_eq!(all[0].id, "ai-freelancing-m1-3");
         assert_eq!(all[1].id, "summer-internship-2027");
         assert_eq!(all[2].id, "servers-devops-minor");
-        assert_eq!(all.iter().map(|r| r.is_minor()).collect::<Vec<_>>(), [false, false, true]);
+        assert_eq!(all[3].id, "llm-finetuning-minor");
+        assert_eq!(all.iter().map(|r| r.is_minor()).collect::<Vec<_>>(), [false, false, true, true]);
     }
 
     #[test]
@@ -405,6 +407,47 @@ mod tests {
         assert!(text.contains("-p 127.0.0.1:6379:6379"));
         assert!(!text.contains("-p 6379:6379"));
         assert!(text.contains("2 GB") && text.contains("30 GB"), "Dokploy's requirements are stated");
+    }
+
+    #[test]
+    fn finetune_minor_is_complete() {
+        let rm = Roadmap::parse(FINETUNE_ROADMAP).unwrap();
+        assert!(rm.is_minor());
+        assert_eq!(rm.id, "llm-finetuning-minor");
+        assert_eq!(rm.months.len(), 4);
+        assert!(rm.months.iter().all(|m| m.weeks.len() == 4 && !m.goal.is_empty() && !m.checkpoint.is_empty() && !m.explain.is_empty() && !m.checks.is_empty()));
+        let weeks = rm.weeks();
+        assert_eq!(weeks.iter().map(|w| w.week.n).collect::<Vec<u32>>(), (1..=16).collect::<Vec<u32>>());
+        for w in &weeks {
+            assert!((2..=3).contains(&w.week.groups.len()), "week {} has {} groups", w.week.n, w.week.groups.len());
+            assert!((2..=4).contains(&w.week.links.len()), "week {} has {} links", w.week.n, w.week.links.len());
+            assert!(w.week.groups.iter().all(|g| !g.title.is_empty() && !g.items.is_empty()));
+            assert!(!w.week.build.is_empty() && !w.week.detail.is_empty());
+            assert!(w.week.links.iter().all(|l| l.url.starts_with("https://") && !l.label.is_empty()));
+            assert_eq!(w.week.dsa_target, 0);
+        }
+        assert!(rm.courses.iter().all(|c| c.url.starts_with("https://")));
+        assert_eq!((rm.budget.min_hours, rm.budget.max_hours), (5.0, 6.0));
+        // Two learn days and a lab day, 5.5 h; every other day belongs to the major.
+        let hours: f32 = (1..=7).map(|d| rm.routine_for(d).map_or(0.0, |r| r.hours)).sum();
+        assert_eq!(hours, 5.5);
+        assert!((1..=7).all(|d| rm.routine_for(d).is_some()));
+        assert_eq!(rm.routine_for(2).unwrap().detail, "No minor today. Your major roadmap comes first");
+        assert_eq!(rm.project_stages.len(), 6);
+        assert_eq!(rm.projects.len(), 1);
+        assert!(rm.projects.iter().all(|p| rm.week(p.week).is_some()) && rm.projects[0].week == 16);
+        assert!(rm.is_skippable(12) && !rm.is_skippable(13));
+        assert!([4, 9, 10].iter().all(|&n| rm.is_critical(n)));
+        assert!(rm.fall_behind.skippable_weeks.iter().chain(&rm.fall_behind.critical_weeks).all(|&n| rm.week(n).is_some()));
+        assert_eq!(rm.outreach.target, 0);
+        // Model-agnostic, with Qwen as the worked example, and no personal hardware.
+        let text = serde_json::to_string(&rm).unwrap();
+        for word in ["Qwen2.5-0.5B-Instruct", "Qwen3-1.7B", "Llama", "Gemma", "Mistral", "QLoRA", "Q4_K_M", "Modelfile", "about 8 GB"] {
+            assert!(text.contains(word), "missing {word}");
+        }
+        for word in ["RTX", "GTX", "CachyOS", "Goal Monitor"] {
+            assert!(!text.contains(word), "{word} is personal");
+        }
     }
 
     #[test]

@@ -723,19 +723,19 @@ mod tests {
         let free = Roadmap::default_roadmap();
         let store = Storage::new(temp_dir("library"));
         let ids = |s: &Storage| s.library().into_iter().map(|r| r.id).collect::<Vec<_>>();
-        assert_eq!(ids(&store), ["ai-freelancing-m1-3", "summer-internship-2027", "servers-devops-minor"]);
+        assert_eq!(ids(&store), ["ai-freelancing-m1-3", "summer-internship-2027", "servers-devops-minor", "llm-finetuning-minor"]);
 
         let other = r#"{"id":"my own/plan","title":"Mine","months":[{"title":"M","weeks":[{"n":1,"title":"One"}]}]}"#;
         let st = store.load_state(&free);
         let (_, st2) = store.switch_roadmap(&st, other, d(2026, 12, 1)).unwrap();
-        assert_eq!(ids(&store), ["ai-freelancing-m1-3", "summer-internship-2027", "servers-devops-minor", "my own/plan"]);
+        assert_eq!(ids(&store), ["ai-freelancing-m1-3", "summer-internship-2027", "servers-devops-minor", "llm-finetuning-minor", "my own/plan"]);
         assert!(store.dir().join("roadmaps").join("my_own_plan.json").exists());
 
         // Switching away keeps it in the list, and a built-in id is never duplicated.
         store.switch_to(&st2, "summer-internship-2027", d(2026, 12, 1)).unwrap();
-        assert_eq!(ids(&store).len(), 4);
+        assert_eq!(ids(&store).len(), 5);
         store.switch_roadmap(&State::fresh(&free), crate::roadmap::DEFAULT_ROADMAP, d(2026, 12, 1)).unwrap();
-        assert_eq!(ids(&store).len(), 4);
+        assert_eq!(ids(&store).len(), 5);
         assert!(store.switch_to(&st2, "nothing", d(2026, 12, 1)).is_err());
         let _ = std::fs::remove_dir_all(store.dir());
     }
@@ -745,7 +745,7 @@ mod tests {
         let store = Storage::new(temp_dir("migrate"));
         let other = r#"{"id":"custom","title":"Custom","months":[{"weeks":[{"n":1}]}]}"#;
         std::fs::write(store.dir().join("roadmap.json"), other).unwrap();
-        assert_eq!(store.library().len(), 3);
+        assert_eq!(store.library().len(), 4);
         store.migrate_library();
         assert!(store.library().iter().any(|r| r.id == "custom"));
         assert_eq!(store.load_roadmap().id, "custom");
@@ -839,6 +839,7 @@ mod tests {
     }
 
     const MINOR: &str = "servers-devops-minor";
+    const OTHER_MINOR: &str = "llm-finetuning-minor";
 
     #[test]
     fn a_minor_runs_next_to_the_major_and_survives_major_switches() {
@@ -910,6 +911,77 @@ mod tests {
         assert_eq!(back.paused_since, None);
         assert_eq!(back.off_weeks.keys().copied().collect::<Vec<_>>(), vec![1, 2, 3]);
         assert_eq!(crate::plan::Plan::new(&rm, &back, d(2027, 1, 6)).focus_week().unwrap().week.n, 2);
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn switching_between_two_minors_keeps_each_ones_progress_and_the_major() {
+        let free = Roadmap::default_roadmap();
+        let store = Storage::new(temp_dir("two-minors"));
+        let mut major = store.load_state(&free);
+        major.start = Some(d(2026, 11, 30));
+        major.notes.insert(1, "major note".into());
+        store.save_state(&major).unwrap();
+        let major_file = std::fs::read_to_string(store.dir().join("state.json")).unwrap();
+
+        // DevOps runs for two weeks and gets a tick and a note.
+        let (_, mut devops) = store.set_minor(None, MINOR, d(2026, 12, 1)).unwrap();
+        devops.topics.insert("w1.g0.i0".into(), d(2026, 12, 1));
+        devops.notes.insert(1, "devops note".into());
+        store.save_minor_state(&devops).unwrap();
+
+        // Fine-Tuning takes the minor slot on Wednesday of week 3: DevOps pauses at week 3.
+        let (rm, tuning) = store.set_minor(Some(&devops), OTHER_MINOR, d(2026, 12, 16)).unwrap();
+        assert_eq!(rm.id, OTHER_MINOR);
+        assert!(rm.is_minor());
+        assert_eq!(tuning.roadmap_id, OTHER_MINOR);
+        assert_eq!(tuning.start, Some(d(2026, 12, 14)), "a minor that never ran starts this week");
+        assert!(tuning.topics.is_empty() && tuning.notes.is_empty(), "nothing leaks across from the other minor");
+        let (loaded, loaded_st) = store.load_minor().unwrap();
+        assert_eq!((loaded.id.as_str(), loaded_st.roadmap_id.as_str()), (OTHER_MINOR, OTHER_MINOR));
+        let paused = store.archived_state(MINOR).unwrap();
+        assert_eq!(paused.paused_since, Some(2));
+        assert_eq!(paused.topics, devops.topics);
+        assert!(store.archived_state(OTHER_MINOR).is_none(), "the running one is not archived yet");
+
+        // Fine-Tuning progresses; the library lists both, and the major never moved.
+        let mut tuning = tuning;
+        tuning.topics.insert("w1.g0.i0".into(), d(2026, 12, 16));
+        store.save_minor_state(&tuning).unwrap();
+        assert_eq!(store.library().iter().filter(|r| r.is_minor()).count(), 2);
+        assert_eq!(std::fs::read_to_string(store.dir().join("state.json")).unwrap(), major_file);
+        assert_eq!(store.load_roadmap().id, free.id);
+
+        // Back to DevOps three weeks later: it carries on at week 3 with its own ticks and note.
+        let (rm, back) = store.set_minor(Some(&tuning), MINOR, d(2027, 1, 6)).unwrap();
+        assert_eq!(rm.id, MINOR);
+        assert_eq!(back.topics, devops.topics);
+        assert_eq!(back.notes.get(&1).map(String::as_str), Some("devops note"));
+        assert_eq!(back.paused_since, None);
+        assert_eq!(back.off_weeks.keys().copied().collect::<Vec<_>>(), vec![2, 3, 4]);
+        assert_eq!(crate::plan::Plan::new(&rm, &back, d(2027, 1, 6)).focus_week().unwrap().week.n, 3);
+        assert_eq!(store.archived_state(OTHER_MINOR).unwrap().topics, tuning.topics);
+
+        // Stopping the running minor leaves no minor, the other stays paused and the major is untouched.
+        store.save_minor_state(&back).unwrap();
+        store.stop_minor(&back, d(2027, 1, 7)).unwrap();
+        assert!(store.load_minor().is_none());
+        assert!(store.archived_state(MINOR).is_some() && store.archived_state(OTHER_MINOR).is_some());
+        assert_eq!(std::fs::read_to_string(store.dir().join("state.json")).unwrap(), major_file);
+        let _ = std::fs::remove_dir_all(store.dir());
+    }
+
+    #[test]
+    fn a_minor_is_not_taken_for_the_other_minors_state() {
+        // A stale minor-state.json from the other minor is ignored, not shown as progress.
+        let store = Storage::new(temp_dir("stale-minor"));
+        let (_, devops) = store.set_minor(None, MINOR, d(2026, 12, 1)).unwrap();
+        store.set_minor(Some(&devops), OTHER_MINOR, d(2026, 12, 2)).unwrap();
+        std::fs::write(store.dir().join("minor-state.json"), serde_json::to_string(&devops).unwrap()).unwrap();
+        let (rm, st) = store.load_minor().unwrap();
+        assert_eq!(rm.id, OTHER_MINOR);
+        assert_eq!(st.roadmap_id, OTHER_MINOR);
+        assert!(st.start.is_none(), "a fresh state, not DevOps' progress");
         let _ = std::fs::remove_dir_all(store.dir());
     }
 
